@@ -2,11 +2,14 @@ import 'package:dotto/domain/entity/day_of_week.dart';
 import 'package:dotto/domain/entity/period.dart';
 import 'package:dotto/domain/entity/timetable_item.dart';
 import 'package:dotto/domain/entity/timetable_semester.dart';
+import 'package:dotto/extension/edge_insets_extension.dart';
 import 'package:dotto/l10n/app_localizations.dart';
 import 'package:dotto/l10n/app_localizations_ja.dart';
 import 'package:dotto/presentation/common/use_tab_controller.dart';
 import 'package:dotto/presentation/course/course_registration_state.dart';
 import 'package:dotto/presentation/course/select_course_screen.dart';
+import 'package:dotto_design_system/component/content.dart';
+import 'package:dotto_design_system/component/dotto_app_bar.dart';
 import 'package:dotto_design_system/style/primitive_color.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,17 +27,23 @@ final class CourseRegistrationScreen extends HookConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: DottoAppBar(
         title: Text(
           (AppLocalizations.of(context) ?? AppLocalizationsJa())
               .courseRegistration,
         ),
-        bottom: TabBar(
-          dividerColor: Colors.transparent,
-          controller: tabController,
-          tabs: TimetableSemester.values
-              .map((e) => Tab(text: e.label))
-              .toList(),
+        // タブも下の時間割と同じ幅に揃える。
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(kTextTabBarHeight),
+          child: DottoContentPadding(
+            child: TabBar(
+              dividerColor: Colors.transparent,
+              controller: tabController,
+              tabs: TimetableSemester.values
+                  .map((e) => Tab(text: e.label))
+                  .toList(),
+            ),
+          ),
         ),
       ),
       body: switch (state) {
@@ -70,8 +79,8 @@ final class _CourseRegistrationSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      child: Padding(
-        padding: const EdgeInsets.all(8),
+      child: DottoContentPadding(
+        vertical: 8,
         child: Table(
           columnWidths: {
             for (final e in Period.values) e.number: const FlexColumnWidth(),
@@ -135,9 +144,9 @@ final class _PersonalWeeklyTimetableCellSkeleton extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.all(2),
       height: 100,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: PrimitiveColor.gray200,
-        borderRadius: const BorderRadius.all(Radius.circular(4)),
+        borderRadius: BorderRadius.all(Radius.circular(4)),
       ),
       padding: const EdgeInsets.all(8),
       child: Column(
@@ -164,8 +173,9 @@ final class _PersonalWeeklyTimetable extends HookConsumerWidget {
           ref.read(courseRegistrationStateProvider.notifier).refresh(),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
+        padding: EdgeInsets.zero.withBottomBarInset(context),
+        child: DottoContentPadding(
+          vertical: 8,
           child: Table(
             columnWidths: {
               for (final e in Period.values) e.number: const FlexColumnWidth(),
@@ -272,11 +282,11 @@ final class _PersonalWeeklyTimetablecell extends StatelessWidget {
                     .toList(),
               )
             : Container(
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: PrimitiveColor.gray200,
-                  borderRadius: const BorderRadius.all(Radius.circular(4)),
+                  borderRadius: BorderRadius.all(Radius.circular(4)),
                 ),
-                child: Center(
+                child: const Center(
                   child: Icon(Icons.add, color: PrimitiveColor.gray400),
                 ),
               ),

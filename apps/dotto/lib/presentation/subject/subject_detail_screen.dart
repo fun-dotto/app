@@ -1,9 +1,18 @@
+import 'package:dotto/domain/entity/subject_feedback.dart';
+import 'package:dotto/extension/edge_insets_extension.dart';
 import 'package:dotto/presentation/common/is_authenticated.dart';
+import 'package:dotto/presentation/common/use_tab_controller.dart';
+import 'package:dotto/presentation/subject/subject_detail_add_feedback_screen.dart';
 import 'package:dotto/presentation/subject/subject_detail_feedback_screen.dart';
 import 'package:dotto/presentation/subject/subject_detail_past_exam_screen.dart';
 import 'package:dotto/presentation/subject/subject_detail_state.dart';
 import 'package:dotto/presentation/subject/subject_detail_syllabus_screen.dart';
+import 'package:dotto/presentation/subject/subject_feedbacks_state.dart';
 import 'package:dotto/presentation/subject/subject_localizations.dart';
+import 'package:dotto_design_system/component/content.dart';
+import 'package:dotto_design_system/component/dotto_app_bar.dart';
+import 'package:dotto_design_system/component/dotto_app_bar_action.dart';
+import 'package:flutter_hooks/flutter_hooks.dart' hide useTabController;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shimmer_animation/shimmer_animation.dart';
@@ -41,60 +50,107 @@ final class SubjectDetailScreen extends HookConsumerWidget {
     final subjectState = ref.watch(subjectDetailStateProvider(id));
     final isAuthenticated = ref.watch(isAuthenticatedProvider);
 
-    return DefaultTabController(
-      length: SubjectDetailTab.values.length,
+    final tabController = useTabController(
+      initialLength: SubjectDetailTab.values.length,
       initialIndex: initialTab.index,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(subjectState.value?.name ?? ''),
-          bottom: TabBar(
-            dividerColor: Colors.transparent,
-            tabs: <Widget>[
-              Tab(text: context.subjectL10n.subjectSyllabus),
-              Tab(text: context.subjectL10n.subjectReviews),
-              Tab(text: context.subjectL10n.subjectPastExams),
-            ],
-          ),
-        ),
-        body: TabBarView(
-          children: <Widget>[
-            switch (subjectState) {
-              AsyncData(:final value) => SubjectDetailSyllabusScreen(
-                syllabus: value.syllabus,
+    );
+    // タブの切り替えに合わせて、ツールバーのアクションを出し分ける。
+    useListenable(tabController);
+    final isReviewsTab = tabController.index == SubjectDetailTab.reviews.index;
+
+    return Scaffold(
+      appBar: DottoAppBar(
+        title: Text(subjectState.value?.name ?? ''),
+        actions: [
+          if (isReviewsTab)
+            if (subjectState case AsyncData(:final value))
+              DottoAppBarAction(
+                icon: const Icon(Icons.add),
+                label: context.subjectL10n.subjectPostFeedback,
+                action: () async {
+                  // 未ログインのときは投稿画面を開かず、ログインを促す。
+                  if (!isAuthenticated) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          context
+                              .subjectL10n
+                              .subjectSignInWithAGoogleAccountFunAcJpPrompt,
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+                  final lessonId = value.syllabus.id;
+                  final result = await showModalBottomSheet<SubjectFeedback>(
+                    context: context,
+                    isScrollControlled: true,
+                    useSafeArea: true,
+                    builder: (_) =>
+                        SubjectDetailAddFeedbackScreen(lessonId: lessonId),
+                  );
+                  if (result != null && context.mounted) {
+                    ref.invalidate(subjectFeedbacksStateProvider(lessonId));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          context.subjectL10n.subjectFeedbackSubmitted,
+                        ),
+                      ),
+                    );
+                  }
+                },
               ),
-              AsyncError() => Center(
-                child: Text(
-                  context.subjectL10n.subjectCouldNotLoadSubjectInformation,
-                ),
-              ),
-              _ => const _SubjectDetailSyllabusSkeleton(),
-            },
-            switch (subjectState) {
-              AsyncData(:final value) => SubjectDetailFeedbackScreen(
-                lessonId: value.syllabus.id,
-              ),
-              AsyncError() => Center(
-                child: Text(
-                  context.subjectL10n.subjectCouldNotLoadSubjectInformation,
-                ),
-              ),
-              _ => const _SubjectDetailFeedbackSkeleton(),
-            },
-            switch (subjectState) {
-              AsyncData(:final value) => SubjectDetailPastExamScreen(
-                pastExamId: value.pastExamId,
-                isAuthenticated: isAuthenticated,
-                onPastExamSelected: onPastExamSelected,
-              ),
-              AsyncError() => Center(
-                child: Text(
-                  context.subjectL10n.subjectCouldNotLoadSubjectInformation,
-                ),
-              ),
-              _ => const _SubjectDetailPastExamSkeleton(),
-            },
+        ],
+        bottom: TabBar(
+          controller: tabController,
+          dividerColor: Colors.transparent,
+          tabs: <Widget>[
+            Tab(text: context.subjectL10n.subjectSyllabus),
+            Tab(text: context.subjectL10n.subjectReviews),
+            Tab(text: context.subjectL10n.subjectPastExams),
           ],
         ),
+      ),
+      body: TabBarView(
+        controller: tabController,
+        children: <Widget>[
+          switch (subjectState) {
+            AsyncData(:final value) => SubjectDetailSyllabusScreen(
+              syllabus: value.syllabus,
+            ),
+            AsyncError() => Center(
+              child: Text(
+                context.subjectL10n.subjectCouldNotLoadSubjectInformation,
+              ),
+            ),
+            _ => const _SubjectDetailSyllabusSkeleton(),
+          },
+          switch (subjectState) {
+            AsyncData(:final value) => SubjectDetailFeedbackScreen(
+              lessonId: value.syllabus.id,
+            ),
+            AsyncError() => Center(
+              child: Text(
+                context.subjectL10n.subjectCouldNotLoadSubjectInformation,
+              ),
+            ),
+            _ => const _SubjectDetailFeedbackSkeleton(),
+          },
+          switch (subjectState) {
+            AsyncData(:final value) => SubjectDetailPastExamScreen(
+              pastExamId: value.pastExamId,
+              isAuthenticated: isAuthenticated,
+              onPastExamSelected: onPastExamSelected,
+            ),
+            AsyncError() => Center(
+              child: Text(
+                context.subjectL10n.subjectCouldNotLoadSubjectInformation,
+              ),
+            ),
+            _ => const _SubjectDetailPastExamSkeleton(),
+          },
+        ],
       ),
     );
   }
@@ -124,31 +180,34 @@ final class _SubjectDetailSyllabusSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var index = 0; index < 6; index++) ...[
-            _SkeletonBox(
-              height: 18,
-              width: 96 + (index.isEven ? 24 : 48),
-              radius: 4,
-            ),
-            const SizedBox(height: 12),
-            const _SkeletonBox(height: 14, width: double.infinity, radius: 4),
-            const SizedBox(height: 8),
-            _SkeletonBox(
-              height: 14,
-              width: index.isEven ? 240 : 280,
-              radius: 4,
-            ),
-            if (index < 5) ...[
-              const SizedBox(height: 16),
-              const Divider(height: 0),
-              const SizedBox(height: 16),
+      padding: const EdgeInsets.symmetric(vertical: 8)
+          .withBottomBarInset(context),
+      child: DottoContent.single(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var index = 0; index < 6; index++) ...[
+              _SkeletonBox(
+                height: 18,
+                width: 96 + (index.isEven ? 24 : 48),
+                radius: 4,
+              ),
+              const SizedBox(height: 12),
+              const _SkeletonBox(height: 14, width: double.infinity, radius: 4),
+              const SizedBox(height: 8),
+              _SkeletonBox(
+                height: 14,
+                width: index.isEven ? 240 : 280,
+                radius: 4,
+              ),
+              if (index < 5) ...[
+                const SizedBox(height: 16),
+                const Divider(height: 0),
+                const SizedBox(height: 16),
+              ],
             ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -159,8 +218,8 @@ final class _SubjectDetailFeedbackSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
+    return DottoContentPadding(
+      vertical: 16,
       child: Column(
         children: [
           Padding(
@@ -201,28 +260,32 @@ final class _SubjectDetailFeedbackSkeleton extends StatelessWidget {
           ),
           const Divider(height: 0),
           Expanded(
-            child: ListView.separated(
-              itemCount: 4,
-              separatorBuilder: (_, _) => const Divider(height: 0),
-              itemBuilder: (_, _) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _SkeletonBox(height: 12, width: 72, radius: 4),
-                      SizedBox(height: 8),
-                      _SkeletonBox(
-                        height: 14,
-                        width: double.infinity,
-                        radius: 4,
-                      ),
-                      SizedBox(height: 6),
-                      _SkeletonBox(height: 14, width: 220, radius: 4),
-                    ],
-                  ),
-                );
-              },
+            child: DottoContentInsets(
+              margin: false,
+              builder: (_, insets) => ListView.separated(
+                padding: insets + MediaQuery.paddingOf(context),
+                itemCount: 4,
+                separatorBuilder: (_, _) => const Divider(height: 0),
+                itemBuilder: (_, _) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _SkeletonBox(height: 12, width: 72, radius: 4),
+                        SizedBox(height: 8),
+                        _SkeletonBox(
+                          height: 14,
+                          width: double.infinity,
+                          radius: 4,
+                        ),
+                        SizedBox(height: 6),
+                        _SkeletonBox(height: 14, width: 220, radius: 4),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ],
@@ -236,27 +299,31 @@ final class _SubjectDetailPastExamSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
-      itemCount: 6,
-      separatorBuilder: (_, _) => const Divider(height: 0),
-      itemBuilder: (_, index) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-          child: Row(
-            children: [
-              Expanded(
-                child: _SkeletonBox(
-                  height: 16,
-                  width: index.isEven ? 240 : 200,
-                  radius: 4,
+    return DottoContentInsets(
+      margin: false,
+      builder: (_, insets) => ListView.separated(
+        padding: insets + MediaQuery.paddingOf(context),
+        itemCount: 6,
+        separatorBuilder: (_, _) => const Divider(height: 0),
+        itemBuilder: (_, index) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _SkeletonBox(
+                    height: 16,
+                    width: index.isEven ? 240 : 200,
+                    radius: 4,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Icon(Icons.chevron_right, color: Colors.grey.shade400),
-            ],
-          ),
-        );
-      },
+                const SizedBox(width: 12),
+                Icon(Icons.chevron_right, color: Colors.grey.shade400),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

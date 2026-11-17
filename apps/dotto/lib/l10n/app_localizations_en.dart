@@ -75,6 +75,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get busUniversity => 'Future University Hakodate';
 
   @override
+  String get busSelectTrip => 'Select a trip';
+
+  @override
   String get busKameda => 'Kameda branch office';
 
   @override
@@ -189,6 +192,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String funchToday(String date) {
     return 'Cafeteria on $date';
   }
+
+  @override
+  String get pdfShare => 'Share';
 
   @override
   String get pdfShareFailed => 'Could not share the PDF. Please try again.';
@@ -326,6 +332,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subjectSubjectSearch => 'Subject search';
+
+  @override
+  String get subjectSelectSubject => 'Select a subject';
 
   @override
   String get subjectSearchBySubjectName => 'Search by subject name';
