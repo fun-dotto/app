@@ -422,7 +422,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coursePreferenceError => 'Failed to load preferences';
 
   @override
-  String get courseRegistration => 'Course registration';
+  String get courseRegistration => 'Timetable registration';
 
   @override
   String get courseNoSubjects => 'No subjects available';

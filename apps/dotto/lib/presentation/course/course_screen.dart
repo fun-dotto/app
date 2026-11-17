@@ -251,7 +251,7 @@ final class CourseScreen extends HookConsumerWidget {
                             Row(
                               mainAxisAlignment: .end,
                               children: [
-                                DottoButton(
+                                _CourseRegistrationButton(
                                   onPressed: () async {
                                     await const CourseRegistrationRouteData()
                                         .push<void>(context);
@@ -262,12 +262,6 @@ final class CourseScreen extends HookConsumerWidget {
                                         .read(courseStateProvider.notifier)
                                         .refresh();
                                   },
-                                  type: DottoButtonType.text,
-                                  child: Text(
-                                    (AppLocalizations.of(context) ??
-                                            AppLocalizationsJa())
-                                        .courseRegistration,
-                                  ),
                                 ),
                               ],
                             ),
@@ -421,18 +415,9 @@ final class _LoadingSkeleton extends StatelessWidget {
                     ),
                   ),
                 if (isAuthenticated)
-                  Row(
+                  const Row(
                     mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      DottoButton(
-                        onPressed: null,
-                        type: DottoButtonType.text,
-                        child: Text(
-                          (AppLocalizations.of(context) ?? AppLocalizationsJa())
-                              .courseRegistration,
-                        ),
-                      ),
-                    ],
+                    children: [_CourseRegistrationButton(onPressed: null)],
                   ),
                 Padding(
                   padding: const EdgeInsets.all(16),
@@ -661,6 +646,33 @@ final class _CourseAnnouncement extends StatelessWidget
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 科目登録画面へ遷移するボタン。
+///
+/// 読み込み中のスケルトンでも同じ見た目にするため、[onPressed] が null の場合は押せない状態で表示する。
+final class _CourseRegistrationButton extends StatelessWidget {
+  const new({required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return DottoButton(
+      onPressed: onPressed,
+      type: DottoButtonType.text,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            (AppLocalizations.of(context) ?? AppLocalizationsJa())
+                .courseRegistration,
+          ),
+          const Icon(Icons.chevron_right),
+        ],
       ),
     );
   }

@@ -196,7 +196,7 @@
   "courseCustomize": "カスタム",
   "courseShowTime": "時間割に時刻を表示",
   "coursePreferenceError": "ユーザー設定の読み込みに失敗しました",
-  "courseRegistration": "科目登録",
+  "courseRegistration": "時間割登録",
   "courseNoSubjects": "対象の科目はありません",
   "courseRemove": "削除",
   "courseAdd": "追加",

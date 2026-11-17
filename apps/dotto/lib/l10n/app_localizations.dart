@@ -869,7 +869,7 @@ abstract class AppLocalizations {
   /// No description provided for @courseRegistration.
   ///
   /// In ja, this message translates to:
-  /// **'科目登録'**
+  /// **'時間割登録'**
   String get courseRegistration;
 
   /// No description provided for @courseNoSubjects.
