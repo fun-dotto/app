@@ -580,15 +580,9 @@ final class _CourseRegistrationButton extends StatelessWidget {
     return DottoButton(
       onPressed: onPressed,
       type: DottoButtonType.text,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            (AppLocalizations.of(context) ?? AppLocalizationsJa())
-                .courseRegistration,
-          ),
-          const Icon(Icons.chevron_right),
-        ],
+      child: Text(
+        (AppLocalizations.of(context) ?? AppLocalizationsJa())
+            .courseRegistration,
       ),
     );
   }
