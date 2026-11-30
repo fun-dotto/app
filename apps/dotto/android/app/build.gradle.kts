@@ -30,7 +30,8 @@ if (keystorePropertiesFile.exists()) {
 
 configure<ApplicationExtension> {
     namespace = "jp.ac.fun.dotto"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications / androidx.core 1.19 が API 37 以上でのコンパイルを要求するため固定する。
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -42,7 +43,7 @@ configure<ApplicationExtension> {
     defaultConfig {
         applicationId = "jp.ac.fun.dotto"
         manifestPlaceholders["appName"] = "Dotto"
-        manifestPlaceholders["serviceHost"] = "dotto.furari.co"
+        manifestPlaceholders["serviceHost"] = "fun-dotto.com"
         minSdk = 30
         targetSdk = flutter.targetSdkVersion
         versionCode = flutterVersionCode.toInt()
@@ -76,26 +77,26 @@ configure<ApplicationExtension> {
             dimension = "default"
             applicationIdSuffix = ".dev"
             manifestPlaceholders["appName"] = "Dotto Dev"
-            manifestPlaceholders["serviceHost"] = "dev.dotto.furari.co"
+            manifestPlaceholders["serviceHost"] = "dev.fun-dotto.com"
         }
         create("stg") {
             dimension = "default"
             applicationIdSuffix = ".stg"
             manifestPlaceholders["appName"] = "Dotto Stg"
-            manifestPlaceholders["serviceHost"] = "stg.dotto.furari.co"
+            manifestPlaceholders["serviceHost"] = "stg.fun-dotto.com"
         }
         create("prd") {
             dimension = "default"
             applicationIdSuffix = ".prd"
             manifestPlaceholders["appName"] = "Dotto Prd"
-            manifestPlaceholders["serviceHost"] = "dotto.furari.co"
+            manifestPlaceholders["serviceHost"] = "fun-dotto.com"
         }
         // ストア(Google Play)配信用。iOSのRunnerスキーム(Release構成)と対応し、
         // applicationIdSuffixを付けずに素のapplicationIdで配信する
         create("store") {
             dimension = "default"
             manifestPlaceholders["appName"] = "Dotto"
-            manifestPlaceholders["serviceHost"] = "dotto.furari.co"
+            manifestPlaceholders["serviceHost"] = "fun-dotto.com"
         }
     }
 
@@ -116,17 +117,17 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
-    implementation(platform("com.google.firebase:firebase-bom:33.12.0"))
-    implementation("com.google.firebase:firebase-appcheck-debug:18.0.0")
-    implementation("com.google.firebase:firebase-appcheck-playintegrity:18.0.0")
-    implementation("androidx.window:window:1.3.0")
-    implementation("androidx.window:window-java:1.3.0")
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-appcheck-debug:20.1.0")
+    implementation("com.google.firebase:firebase-appcheck-playintegrity:20.1.0")
+    implementation("androidx.window:window:1.5.1")
+    implementation("androidx.window:window-java:1.5.1")
 
     constraints {
-        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.0") {
+        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.4.21") {
             because("kotlin-stdlib-jdk7 is now a part of kotlin-stdlib")
         }
-        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.0") {
+        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.4.21") {
             because("kotlin-stdlib-jdk8 is now a part of kotlin-stdlib")
         }
     }

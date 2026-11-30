@@ -1,4 +1,7 @@
 require 'fileutils'
+require 'shellwords'
+
+ENV["FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT"] = "30"
 
 import('android/Fastfile')
 import('ios/Fastfile')
@@ -22,8 +25,50 @@ end
 
 # OTA配信のリリースノート(コミットハッシュ + コミットメッセージ)を組み立てる共通ヘルパー。
 # Firebase App Distribution の release_notes に渡し、どのコミットのビルドかをテスターが確認できるようにする。
+# HEAD が Release ワークフローのバージョン更新コミットなら、Source-Commit トレーラーが指す
+# ワークフロー実行時点のコミットを使う (checkout は浅いため、必要に応じて取得する)。
 def ota_release_notes
-  commit_hash = sh("git", "rev-parse", "--short", "HEAD", log: false).strip
-  commit_message = sh("git", "log", "-1", "--pretty=%B", log: false).strip
+  commit = "HEAD"
+  source = sh("git", "log", "-1", "--format=%(trailers:key=Source-Commit,valueonly)", log: false).strip
+  unless source.empty?
+    exists = system("git", "cat-file", "-e", "#{source}^{commit}", err: File::NULL)
+    exists ||= system("git", "fetch", "--depth=1", "origin", source)
+    commit = source if exists
+  end
+  commit_hash = sh("git", "rev-parse", "--short", commit, log: false).strip
+  commit_message = sh("git", "log", "-1", "--pretty=%B", commit, log: false).strip
   "#{commit_hash}: #{commit_message}"
+end
+
+# apps/dotto/pubspec.yaml の version (x.y.z+build) からビルド番号を取り出す共通ヘルパー。
+# ビルド番号は Release ワークフローが pubspec.yaml で一元管理し、全 OS・全環境で共通の値を使う。
+def pubspec_build_number
+  pubspec = File.read(File.expand_path('../apps/dotto/pubspec.yaml', __dir__))
+  build_number = pubspec[/^version:\s*\S+\+(\d+)\s*$/, 1]
+  UI.user_error!("pubspec.yaml の version からビルド番号を取得できません") if build_number.nil?
+  build_number.to_i
+end
+
+desc "Pre-build"
+lane :pre_build do
+  # melos はワークスペースの dev_dependency なので、pub get 後に dart run で呼び出す。
+  # `melos run` は内部で `melos exec` をシェル経由で起動するため、melos バイナリが
+  # PATH に無い環境 (CI) では失敗する。`melos exec` を直接呼んで回避する。
+  sh('flutter', 'pub', 'get')
+  sh('dart', 'run', 'melos', 'exec', '--depends-on', 'build_runner', '--concurrency', '8', '--', 'dart run build_runner build --delete-conflicting-outputs')
+end
+
+# apps/dotto で flutter build を実行する共通ヘルパー。
+# store flavor は prd と同じ本番バックエンドを参照するため dart_define に prd を渡す。
+# ビルド名・ビルド番号は pubspec.yaml の version がそのまま使われる。
+def flutter_build(target, flavor:, dart_define: flavor, extra_args: [])
+  args = [
+    'flutter', 'build', target, '--release',
+    "--flavor=#{flavor}",
+    "--dart-define-from-file=dart_defines/#{dart_define}.json",
+  ]
+  args.concat(extra_args)
+  # fastlane はレーン内の sh を fastlane/ ディレクトリで実行するため、Fastfile 基準の絶対パスで移動する。
+  app_dir = File.expand_path('../apps/dotto', __dir__)
+  sh("cd #{Shellwords.escape(app_dir)} && #{Shellwords.join(args)}")
 end

@@ -85,7 +85,8 @@ final class SubjectRepositoryImpl implements SubjectRepository {
       final subject = response.subject;
       final syllabus = subject.syllabus;
       final pastExamId =
-          await _dataSource.readPastExamId(syllabus.id) ?? syllabus.id;
+          await _dataSource.readPastExamId(syllabus.lessonId) ??
+          syllabus.lessonId;
       return Subject(
         id: subject.id,
         name: subject.name,
@@ -128,9 +129,12 @@ final class SubjectRepositoryImpl implements SubjectRepository {
             .toList(),
         syllabus: Syllabus(
           id: syllabus.id,
+          lessonId: syllabus.lessonId,
+          year: syllabus.year,
           name: syllabus.name,
           enName: syllabus.enName,
           grades: syllabus.grades,
+          term: syllabus.term,
           credit: syllabus.credit,
           facultyNames: syllabus.facultyNames,
           practicalHomeFacultyCategory: syllabus.practicalHomeFacultyCategory,
@@ -149,10 +153,22 @@ final class SubjectRepositoryImpl implements SubjectRepository {
           keywords: syllabus.keywords,
           targetCourses: syllabus.targetCourses,
           classifications: syllabus.classifications,
-          teachingLanguage: syllabus.teachingLanguage,
-          contentsAndSchedule: syllabus.contentsAndSchedule,
-          teachingAndExamForm: syllabus.teachingAndExamForm,
           dsopSubject: syllabus.dsopSubject,
+          teachingLanguage: syllabus.teachingLanguage,
+          teachingAndExamForm: syllabus.teachingAndExamForm,
+          contentsAndSchedule: syllabus.contentsAndSchedule,
+          enSummary: syllabus.enSummary,
+          enLearningOutcomes: syllabus.enLearningOutcomes,
+          enContentsAndSchedule: syllabus.enContentsAndSchedule,
+          enEvaluationMethod: syllabus.enEvaluationMethod,
+          enTeachingLanguage: syllabus.enTeachingLanguage,
+          enPrerequisites: syllabus.enPrerequisites,
+          enPrePostLearning: syllabus.enPrePostLearning,
+          enTextbooks: syllabus.enTextbooks,
+          enNotes: syllabus.enNotes,
+          enTeachingAndExamForm: syllabus.enTeachingAndExamForm,
+          diplomaPolicies: syllabus.diplomaPolicies,
+          diplomaPolicyCorrespondence: syllabus.diplomaPolicyCorrespondence,
         ),
         pastExamId: pastExamId,
       );
