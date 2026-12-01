@@ -7,7 +7,7 @@ environment:
   sdk: 3.14.0
 
 dependencies:
-  app_settings: 9.0.1
+  app_settings: 9.1.0
   carousel_slider: 5.1.2
   cloud_firestore: 7.2.0
   collection: 1.19.1
