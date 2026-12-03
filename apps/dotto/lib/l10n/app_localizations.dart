@@ -926,12 +926,6 @@ abstract class AppLocalizations {
   /// **'大学ポスト'**
   String get courseOpinionBox;
 
-  /// No description provided for @courseWeeklyTimetable.
-  ///
-  /// In ja, this message translates to:
-  /// **'1週間の時間割'**
-  String get courseWeeklyTimetable;
-
   /// No description provided for @courseSignIn.
   ///
   /// In ja, this message translates to:
@@ -965,7 +959,7 @@ abstract class AppLocalizations {
   /// No description provided for @courseRegistration.
   ///
   /// In ja, this message translates to:
-  /// **'科目登録'**
+  /// **'時間割登録'**
   String get courseRegistration;
 
   /// No description provided for @courseNoSubjects.

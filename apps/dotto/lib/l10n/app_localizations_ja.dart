@@ -447,9 +447,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get courseOpinionBox => '大学ポスト';
 
   @override
-  String get courseWeeklyTimetable => '1週間の時間割';
-
-  @override
   String get courseSignIn => 'ログインして時間割機能を使う';
 
   @override
@@ -465,7 +462,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get coursePreferenceError => 'ユーザー設定の読み込みに失敗しました';
 
   @override
-  String get courseRegistration => '科目登録';
+  String get courseRegistration => '時間割登録';
 
   @override
   String get courseNoSubjects => '対象の科目はありません';
