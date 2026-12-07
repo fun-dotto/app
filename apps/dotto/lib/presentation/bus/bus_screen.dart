@@ -178,6 +178,9 @@ final class BusScreen extends HookConsumerWidget {
       ),
       body: switch (selectedStopState) {
         AsyncData(:final value) when useApi => GestureDetector(
+          // ロード中・エラー時は子が中央の小さな Widget だけになるため、
+          // 空白部分でもスワイプを受け付ける。
+          behavior: HitTestBehavior.opaque,
           onHorizontalDragEnd: (details) {
             final velocity = details.primaryVelocity ?? 0;
             if (velocity.abs() < _swipeVelocityThreshold) return;
