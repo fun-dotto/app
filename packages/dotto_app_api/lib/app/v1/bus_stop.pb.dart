@@ -10,6 +10,7 @@
 // ignore_for_file: deprecated_member_use_from_same_package, library_prefixes
 // ignore_for_file: non_constant_identifier_names, prefer_relative_imports
 
+import 'dart:async' as $async;
 import 'dart:core' as $core;
 
 import 'package:protobuf/protobuf.dart' as $pb;
@@ -84,6 +85,117 @@ class BusStop extends $pb.GeneratedMessage {
   $core.bool hasName() => $_has(1);
   @$pb.TagNumber(2)
   void clearName() => $_clearField(2);
+}
+
+/// ListBusStops の Request。
+class ListBusStopsRequest extends $pb.GeneratedMessage {
+  factory ListBusStopsRequest() => ListBusStopsRequest._();
+
+  ListBusStopsRequest._();
+
+  factory ListBusStopsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListBusStopsRequest()..mergeFromBuffer(data, registry);
+  factory ListBusStopsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListBusStopsRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListBusStopsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'app.v1'),
+      createEmptyInstance: ListBusStopsRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListBusStopsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListBusStopsRequest copyWith(void Function(ListBusStopsRequest) updates) =>
+      super.copyWith((message) => updates(message as ListBusStopsRequest))
+          as ListBusStopsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use ListBusStopsRequest() / ListBusStopsRequest.new instead')
+  static ListBusStopsRequest create() => ListBusStopsRequest._();
+  static $pb.GeneratedMessage $_createMessage() => ListBusStopsRequest._();
+  @$core.override
+  ListBusStopsRequest createEmptyInstance() => ListBusStopsRequest._();
+  @$core.pragma('dart2js:noInline')
+  static ListBusStopsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListBusStopsRequest>(
+          ListBusStopsRequest.$_createMessage);
+  static ListBusStopsRequest? _defaultInstance;
+}
+
+/// ListBusStops の Response。
+class ListBusStopsResponse extends $pb.GeneratedMessage {
+  factory ListBusStopsResponse({
+    $core.Iterable<BusStop>? busStops,
+  }) {
+    final result = ListBusStopsResponse._();
+    if (busStops != null) result.busStops.addAll(busStops);
+    return result;
+  }
+
+  ListBusStopsResponse._();
+
+  factory ListBusStopsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListBusStopsResponse()..mergeFromBuffer(data, registry);
+  factory ListBusStopsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListBusStopsResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListBusStopsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'app.v1'),
+      createEmptyInstance: ListBusStopsResponse.$_createMessage)
+    ..pPM<BusStop>(1, _omitFieldNames ? '' : 'busStops',
+        subBuilder: BusStop.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListBusStopsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListBusStopsResponse copyWith(void Function(ListBusStopsResponse) updates) =>
+      super.copyWith((message) => updates(message as ListBusStopsResponse))
+          as ListBusStopsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use ListBusStopsResponse() / ListBusStopsResponse.new instead')
+  static ListBusStopsResponse create() => ListBusStopsResponse._();
+  static $pb.GeneratedMessage $_createMessage() => ListBusStopsResponse._();
+  @$core.override
+  ListBusStopsResponse createEmptyInstance() => ListBusStopsResponse._();
+  @$core.pragma('dart2js:noInline')
+  static ListBusStopsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListBusStopsResponse>(
+          ListBusStopsResponse.$_createMessage);
+  static ListBusStopsResponse? _defaultInstance;
+
+  /// バス停の一覧。
+  @$pb.TagNumber(1)
+  $pb.PbList<BusStop> get busStops => $_getList(0);
+}
+
+/// バス停を提供する。
+class BusStopServiceApi {
+  final $pb.RpcClient _client;
+
+  BusStopServiceApi(this._client);
+
+  /// バス停の一覧を取得する。
+  $async.Future<ListBusStopsResponse> listBusStops(
+          $pb.ClientContext? ctx, ListBusStopsRequest request) =>
+      _client.invoke<ListBusStopsResponse>(ctx, 'BusStopService',
+          'ListBusStops', request, ListBusStopsResponse());
 }
 
 const $core.bool _omitFieldNames =
