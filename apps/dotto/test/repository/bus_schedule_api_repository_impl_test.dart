@@ -1,6 +1,9 @@
 import 'package:dotto/data/bus_schedule_api_repository_impl.dart';
 import 'package:dotto/data/bus_schedule_repository_impl.dart';
+import 'package:dotto/domain/entity/bus_service_day.dart';
 import 'package:dotto_app_api/app/v1/bus_route.pb.dart' as api;
+import 'package:dotto_app_api/app/v1/bus_stop.connect.client.dart';
+import 'package:dotto_app_api/app/v1/bus_stop.connect.spec.dart';
 import 'package:dotto_app_api/app/v1/bus_stop.pb.dart' as api;
 import 'package:dotto_app_api/app/v1/bus_timetable_stop.connect.client.dart';
 import 'package:dotto_app_api/app/v1/bus_timetable_stop.connect.spec.dart';
@@ -13,70 +16,61 @@ import 'package:protobuf/well_known_types/google/protobuf/timestamp.pb.dart';
 
 import '../helpers/fake_app_api_transport.dart';
 import '../helpers/fake_bus_data_source.dart';
+import '../helpers/fake_logger.dart';
 
 void main() {
   // 2026-10-08 (木) を基準日とする。
   final weekday = DateTime(2026, 10, 8);
   final holiday = DateTime(2026, 10, 10);
+  final kameda = api.BusStop(id: '14013', name: '亀田支所前');
+  final fun = api.BusStop(id: '14023', name: 'はこだて未来大学');
+  final selected = api.BusStop(id: '1', name: '選択バス停');
 
-  api.BusStop stop(int id, String name) => api.BusStop(id: '$id', name: name);
   Timestamp at(DateTime date, int h, int m) =>
       Timestamp.fromDateTime(date.add(Duration(hours: h, minutes: m)));
 
   FakeAppApiTransport transport() => FakeAppApiTransport()
+    ..on(
+      BusStopService.listBusStops,
+      (_) => api.ListBusStopsResponse(busStops: [kameda, fun, selected]),
+    )
     ..on(BusTripService.listBusTrips, (req) {
       final date = DateTime(req.date.year, req.date.month, req.date.day);
-      final prefix = date == weekday ? 'w' : 'h';
       return api.ListBusTripsResponse(
         busTrips: [
+          // 選択バス停を経由しない便は亀田支所前で乗車する。
           api.BusTrip(
-            id: '$prefix-from',
-            route: api.BusRoute(name: '55'),
+            id: 'late',
+            departureTime: at(date, 9, 0),
+            arrivalTime: at(date, 9, 20),
+            route: api.BusRoute(id: 'r55', name: '55'),
+            stops: [kameda, fun],
           ),
           api.BusTrip(
-            id: '$prefix-to',
-            route: api.BusRoute(name: '55'),
-          ),
-          api.BusTrip(
-            id: '$prefix-other',
-            route: api.BusRoute(name: '99'),
+            id: 'early',
+            departureTime: at(date, 8, 0),
+            arrivalTime: at(date, 8, 30),
+            route: api.BusRoute(id: 'r55A', name: '55A'),
+            stops: [selected, fun],
           ),
         ],
       );
     })
     ..on(BusTimetableStopService.listBusTimetableStops, (req) {
-      final date = req.tripId.startsWith('w') ? weekday : holiday;
-      final kameda = stop(14013, '亀田支所前');
-      final fun = stop(14023, 'はこだて未来大学');
-      final isTo = req.tripId.endsWith('to');
-      if (req.tripId.endsWith('other')) {
-        // 未来大を経由しない便。
-        return api.ListBusTimetableStopsResponse(
-          busTimetableStops: [
-            api.BusTimetableStop(
-              tripId: req.tripId,
-              stop: stop(1, '経由しないバス停'),
-              departureTime: at(date, 12, 0),
-            ),
-            api.BusTimetableStop(
-              tripId: req.tripId,
-              stop: kameda,
-              departureTime: at(date, 12, 10),
-            ),
-          ],
-        );
+      if (req.tripId != 'early') {
+        return api.ListBusTimetableStopsResponse();
       }
       return api.ListBusTimetableStopsResponse(
         busTimetableStops: [
           api.BusTimetableStop(
             tripId: req.tripId,
-            stop: isTo ? fun : kameda,
-            departureTime: at(date, isTo ? 8 : 18, 30),
+            stop: fun,
+            departureTime: at(weekday, 8, 30),
           ),
           api.BusTimetableStop(
             tripId: req.tripId,
-            stop: isTo ? kameda : fun,
-            departureTime: at(date, isTo ? 8 : 18, 0),
+            stop: selected,
+            departureTime: at(weekday, 8, 0),
           ),
         ],
       );
@@ -85,49 +79,112 @@ void main() {
   BusScheduleApiRepositoryImpl repository(FakeAppApiTransport t) {
     final source = FakeBusDataSource()..currentTime = weekday;
     return BusScheduleApiRepositoryImpl(
+      BusStopServiceClient(t),
       BusTripServiceClient(t),
       BusTimetableStopServiceClient(t),
       source,
       BusScheduleRepositoryImpl(source),
+      FakeLogger(),
     );
   }
 
-  test('APIの運行情報から方向・曜日別の時刻表を組み立てる', () async {
-    final schedule = await repository(transport()).fetchSchedule();
+  test('バス停一覧を取得し、大学は選択できないバス停とする', () async {
+    final stops = await repository(transport()).fetchStops();
 
-    final toWeekday = schedule.tripsOf(isTo: true, isWeekday: true);
-    expect(toWeekday, hasLength(1));
-    expect(toWeekday.single.route, '55');
-    expect(toWeekday.single.stops.map((s) => s.stop.id), [14013, 14023]);
-    expect(toWeekday.single.stops.first.time, const Duration(hours: 8));
-
-    final fromHoliday = schedule.tripsOf(isTo: false, isWeekday: false);
-    expect(fromHoliday.single.stops.map((s) => s.stop.id), [14023, 14013]);
-    expect(fromHoliday.single.stops.first.time, const Duration(hours: 18));
-
-    expect(schedule.allStops.map((s) => s.id), containsAll([14013, 14023]));
-    expect(schedule.allStops.first.routeList, ['55']);
+    expect(stops.map((s) => s.id), ['14013', '14023', '1']);
+    expect(stops.where((s) => s.selectable ?? true).map((s) => s.id), [
+      '14013',
+      '1',
+    ]);
   });
 
-  test('未来大を経由しない便のバス停・路線は登録しない', () async {
-    final schedule = await repository(transport()).fetchSchedule();
-
-    expect(schedule.allStops.map((s) => s.id), isNot(contains(1)));
-    final kameda = schedule.allStops.singleWhere((s) => s.id == 14013);
-    expect(kameda.routeList, ['55']);
-  });
-
-  test('平日と休日の日付でそれぞれ運行情報を取得する', () async {
+  test('選択バス停・方向・平日の日付を指定して便を1回で取得する', () async {
     final t = transport();
-    await repository(t).fetchSchedule();
-    final dates = t.requests[BusTripService.listBusTrips.procedure]!
-        .cast<api.ListBusTripsRequest>()
-        .map((r) => DateTime(r.date.year, r.date.month, r.date.day));
-    expect(dates, [weekday, holiday]);
+
+    await repository(t).fetchTrips(
+      stopId: '1',
+      isTo: true,
+      day: const BusServiceDay.schedule(isWeekday: true),
+    );
+
+    final requests = t.requests[BusTripService.listBusTrips.procedure]!
+        .cast<api.ListBusTripsRequest>();
+    final request = requests.single;
+    expect(
+      DateTime(request.date.year, request.date.month, request.date.day),
+      weekday,
+    );
+    expect(request.stopId, '1');
+    expect(
+      request.direction,
+      api.BusTripDirection.BUS_TRIP_DIRECTION_TO_UNIVERSITY,
+    );
+    expect(
+      t.requests[BusTimetableStopService.listBusTimetableStops.procedure],
+      isNull,
+    );
   });
 
-  test('未選択の場合は亀田支所前を返す', () async {
-    final selected = await repository(transport()).fetchSelectedStop();
-    expect(selected.id, 14013);
+  test('休日ダイヤは直近の休日の日付で取得する', () async {
+    final t = transport();
+
+    await repository(t).fetchTrips(
+      stopId: '1',
+      isTo: false,
+      day: const BusServiceDay.schedule(isWeekday: false),
+    );
+
+    final request = t.requests[BusTripService.listBusTrips.procedure]!
+        .cast<api.ListBusTripsRequest>()
+        .single;
+    expect(
+      DateTime(request.date.year, request.date.month, request.date.day),
+      holiday,
+    );
+    expect(
+      request.direction,
+      api.BusTripDirection.BUS_TRIP_DIRECTION_FROM_UNIVERSITY,
+    );
+  });
+
+  test('便を乗車時刻順に並べ、選択バス停以外で乗車する便を区別する', () async {
+    final trips = await repository(transport()).fetchTrips(
+      stopId: '1',
+      isTo: true,
+      day: const BusServiceDay.schedule(isWeekday: true),
+    );
+
+    expect(trips.map((t) => t.id), ['early', 'late']);
+    expect(trips.first.route, '55A');
+    expect(trips.first.departureTime, const Duration(hours: 8));
+    expect(trips.first.arrivalTime, const Duration(hours: 8, minutes: 30));
+    expect(trips.map((t) => t.isFallback), [false, true]);
+  });
+
+  test('便の停車バス停を時刻順に取得する', () async {
+    final stops = await repository(transport()).fetchTripStops('early');
+
+    expect(stops?.map((s) => s.stop.id), ['1', '14023']);
+    expect(stops?.first.time, const Duration(hours: 8));
+  });
+
+  test('停車情報のない便は見つからないものとして扱う', () async {
+    expect(await repository(transport()).fetchTripStops('unknown'), isNull);
+  });
+
+  test('日付を指定した場合はその日付で便を取得する', () async {
+    final t = transport();
+    final date = DateTime(2026, 12, 24);
+
+    await repository(t)
+        .fetchTrips(stopId: '1', isTo: true, day: BusServiceDay.date(date));
+
+    final request = t.requests[BusTripService.listBusTrips.procedure]!
+        .cast<api.ListBusTripsRequest>()
+        .single;
+    expect(
+      DateTime(request.date.year, request.date.month, request.date.day),
+      date,
+    );
   });
 }

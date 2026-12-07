@@ -54,6 +54,14 @@ final class PreferenceDataSource {
     return prefs.getInt(key.key);
   }
 
+  /// 保存されている値を型を問わず取得する。
+  ///
+  /// 保存形式を変更したキーで、旧形式の値を読み込むために使う。
+  Future<Object?> get(UserPreferenceKeys key) async {
+    final prefs = await _preferences;
+    return prefs.get(key.key);
+  }
+
   Future<void> remove(UserPreferenceKeys key) async {
     final prefs = await _preferences;
     await prefs.remove(key.key);

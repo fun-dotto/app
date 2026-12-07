@@ -24,13 +24,24 @@ final class BusDataSourceImpl implements BusDataSource {
   Future<Object?> fetch(String path) async =>
       (await _database.getData(path)).value;
   @override
-  Future<int?> readSelectedStopId() =>
-      _preferences.getInt(UserPreferenceKeys.myBusStop);
+  Future<String?> readSelectedStopId() async =>
+      // 以前は int で保存していたため、旧形式の値も文字列として読み込む。
+      switch (await _preferences.get(UserPreferenceKeys.myBusStop)) {
+        final String id => id,
+        final int id => id.toString(),
+        _ => null,
+      };
   @override
-  Future<void> saveSelectedStopId(int id) =>
-      _preferences.setInt(UserPreferenceKeys.myBusStop, id);
+  Future<void> saveSelectedStopId(String id) =>
+      _preferences.setString(UserPreferenceKeys.myBusStop, id);
   @override
-  Future<bool> isNearUniversity() => _location.isNearUniversity();
+  Future<bool?> isNearUniversity() => _location.isNearUniversity();
+  @override
+  Future<bool?> readLastDirectionIsTo() =>
+      _preferences.getBool(UserPreferenceKeys.busLastDirectionIsTo);
+  @override
+  Future<void> saveLastDirectionIsTo({required bool isTo}) => _preferences
+      .setBool(UserPreferenceKeys.busLastDirectionIsTo, value: isTo);
   @override
   Future<Set<String>> fetchHolidayDates() async {
     try {

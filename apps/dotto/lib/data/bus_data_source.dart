@@ -10,9 +10,13 @@ part 'bus_data_source.g.dart';
 
 abstract interface class BusDataSource {
   Future<Object?> fetch(String path);
-  Future<int?> readSelectedStopId();
-  Future<void> saveSelectedStopId(int id);
-  Future<bool> isNearUniversity();
+  Future<String?> readSelectedStopId();
+  Future<void> saveSelectedStopId(String id);
+
+  /// 位置情報を取得できない場合は null を返す。
+  Future<bool?> isNearUniversity();
+  Future<bool?> readLastDirectionIsTo();
+  Future<void> saveLastDirectionIsTo({required bool isTo});
   Future<Set<String>> fetchHolidayDates();
   DateTime now();
 }

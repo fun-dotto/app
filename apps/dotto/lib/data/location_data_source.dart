@@ -15,12 +15,13 @@ final class LocationDataSource {
   static const double _universityLng = 140.766962;
   static const double _nearThresholdMeters = 250;
 
-  Future<bool> isNearUniversity() async {
+  /// 現在地が大学付近かを返す。位置情報を取得できない場合は null を返す。
+  Future<bool?> isNearUniversity() async {
     try {
       final position = await determinePosition().timeout(
         const Duration(seconds: 5),
       );
-      if (position == null) return false;
+      if (position == null) return null;
       final distance = Geolocator.distanceBetween(
         position.latitude,
         position.longitude,
@@ -30,7 +31,7 @@ final class LocationDataSource {
       return distance <= _nearThresholdMeters;
     } on Exception catch (error, stack) {
       await _logger.logError(error, stack);
-      return false;
+      return null;
     }
   }
 

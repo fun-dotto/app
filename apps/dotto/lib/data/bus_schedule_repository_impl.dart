@@ -4,6 +4,9 @@ import 'package:dotto/domain/entity/bus_schedule.dart';
 import 'package:dotto/domain/entity/bus_schedule_stop.dart';
 import 'package:dotto/domain/entity/bus_schedule_trip.dart';
 import 'package:dotto/domain/entity/bus_schedule_trip_stop.dart';
+import 'package:dotto/domain/entity/bus_service_day.dart';
+import 'package:dotto/domain/entity/bus_trip_id.dart';
+import 'package:dotto/domain/entity/bus_trip_summary.dart';
 import 'package:dotto/domain/entity/domain_error.dart';
 import 'package:dotto/domain/repository/bus_schedule_repository.dart';
 import 'package:dotto/helper/date_formatter.dart';
@@ -15,14 +18,12 @@ part 'bus_schedule_repository_impl.g.dart';
 BusScheduleRepository busScheduleRepository(Ref ref) =>
     BusScheduleRepositoryImpl(ref.watch(busDataSourceProvider));
 
+/// Realtime Database の時刻表を全件取得し、端末内で絞り込む [BusScheduleRepository]。
+///
+/// 便 ID には時刻表内の位置を表す [BusTripId] を用いる。
 final class BusScheduleRepositoryImpl implements BusScheduleRepository {
   const new(this._source);
   final BusDataSource _source;
-  static const _defaultStop = BusScheduleStop(
-    id: 14013,
-    name: '亀田支所前',
-    routeList: ['50', '55', '55A', '55B', '55C', '55E', '55F', '55G', '55H'],
-  );
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
       return await action();
@@ -43,7 +44,45 @@ final class BusScheduleRepositoryImpl implements BusScheduleRepository {
   }
 
   @override
-  Future<BusSchedule> fetchSchedule() => _guard(() async {
+  Future<List<BusScheduleStop>> fetchStops() =>
+      _guard(() async => (await _fetchSchedule()).allStops);
+
+  @override
+  Future<List<BusTripSummary>> fetchTrips({
+    required String stopId,
+    required bool isTo,
+    required BusServiceDay day,
+  }) => _guard(() async {
+    final isWeekday = switch (day) {
+      BusServiceDaySchedule(:final isWeekday) => isWeekday,
+      BusServiceDate(:final date) => await _isWeekday(date),
+    };
+    final trips = (await _fetchSchedule()).tripsOf(
+      isTo: isTo,
+      isWeekday: isWeekday,
+    );
+    return [
+      for (final (index, trip) in trips.indexed)
+        if (trip.leg(selectedStopId: stopId, isTo: isTo) case final leg?)
+          BusTripSummary(
+            id: BusTripId(isTo: isTo, isWeekday: isWeekday, index: index).value,
+            route: trip.route,
+            departureTime: leg.from.time,
+            arrivalTime: leg.to.time,
+            isFallback: leg.isFallback,
+          ),
+    ];
+  });
+
+  @override
+  Future<List<BusScheduleTripStop>?> fetchTripStops(String tripId) =>
+      _guard(() async {
+        final id = BusTripId.tryParse(tripId);
+        if (id == null) return null;
+        return (await _fetchSchedule()).tripOf(id)?.stops;
+      });
+
+  Future<BusSchedule> _fetchSchedule() async {
     final rawStops = await _source.fetch('bus/stops');
     final rawTrips = await _source.fetch('bus/trips');
     if (rawStops is! List || rawTrips is! Map) {
@@ -65,40 +104,42 @@ final class BusScheduleRepositoryImpl implements BusScheduleRepository {
       };
     }
     return BusSchedule(trips: trips, allStops: stops);
-  });
+  }
+
   @override
-  Future<BusScheduleStop> fetchSelectedStop() => _guard(() async {
-    final id = await _source.readSelectedStopId();
-    if (id == null) return _defaultStop;
-    final schedule = await fetchSchedule();
-    return schedule.allStops.where((s) => s.id == id).firstOrNull ??
-        _defaultStop;
-  });
+  Future<String?> fetchSelectedStopId() => _guard(_source.readSelectedStopId);
   @override
   Future<void> saveSelectedStop(BusScheduleStop stop) =>
       _guard(() => _source.saveSelectedStopId(stop.id));
   @override
-  Future<bool> fetchInitialDirection() =>
-      _guard(() async => !await _source.isNearUniversity());
+  Future<bool> fetchInitialDirection() => _guard(() async {
+    return switch (await _source.isNearUniversity()) {
+      final bool isNear => !isNear,
+      null => await _source.readLastDirectionIsTo() ?? true,
+    };
+  });
   @override
-  Future<bool> fetchInitialWeekday() => _guard(() async {
-    final now = _source.now();
+  Future<void> saveDirection({required bool isTo}) =>
+      _guard(() => _source.saveLastDirectionIsTo(isTo: isTo));
+  @override
+  Future<bool> fetchInitialWeekday() => _guard(() => _isWeekday(_source.now()));
+
+  /// [date] が平日ダイヤかを返す。祝日を取得できない場合は土日だけで判定する。
+  Future<bool> _isWeekday(DateTime date) async {
     try {
       final holidays = await _source.fetchHolidayDates();
-      return now.weekday <= DateTime.friday &&
-          !holidays.contains(DateFormatter.date(now));
+      return date.weekday <= DateTime.friday &&
+          !holidays.contains(DateFormatter.date(date));
     } on DomainError {
-      return now.weekday <= DateTime.friday;
+      return date.weekday <= DateTime.friday;
     }
-  });
+  }
+
   static BusScheduleStop parseStop(Map<String, dynamic> map) {
     final rawId = map['id'];
     final id = switch (rawId) {
-      final int v => v,
-      final num v => v.toInt(),
-      final String v =>
-        int.tryParse(v) ??
-            (throw FormatException('Invalid BusScheduleStop id', v)),
+      final num v => v.toInt().toString(),
+      final String v => v,
       _ => throw FormatException('Invalid BusScheduleStop id', rawId),
     };
     final rawRoute = map['route'];
@@ -125,7 +166,7 @@ final class BusScheduleRepositoryImpl implements BusScheduleRepository {
       route: map['route'] as String,
       stops: stopsList.map((e) {
         final stopMap = Map<String, dynamic>.from(e as Map);
-        final id = stopMap['id'] as int;
+        final id = stopMap['id'].toString();
         final targetBusScheduleStop = busStopById[id];
         if (targetBusScheduleStop == null) {
           throw FormatException('Unknown bus stop id: $id');
