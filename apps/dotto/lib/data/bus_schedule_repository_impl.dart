@@ -1,5 +1,9 @@
-import 'package:dotto/data/bus_data_source.dart';
+import 'package:dotto/data/clock.dart';
 import 'package:dotto/data/domain_error_mapper.dart';
+import 'package:dotto/data/holiday_data_source.dart';
+import 'package:dotto/data/location_data_source.dart';
+import 'package:dotto/data/preference_data_source.dart';
+import 'package:dotto/data/realtime_database_data_source.dart';
 import 'package:dotto/domain/entity/bus_schedule.dart';
 import 'package:dotto/domain/entity/bus_schedule_stop.dart';
 import 'package:dotto/domain/entity/bus_schedule_trip.dart';
@@ -8,7 +12,9 @@ import 'package:dotto/domain/entity/bus_service_day.dart';
 import 'package:dotto/domain/entity/bus_trip_id.dart';
 import 'package:dotto/domain/entity/bus_trip_summary.dart';
 import 'package:dotto/domain/entity/domain_error.dart';
+import 'package:dotto/domain/entity/user_preference_keys.dart';
 import 'package:dotto/domain/repository/bus_schedule_repository.dart';
+import 'package:dotto/foundation/log/logger.dart';
 import 'package:dotto/helper/date_formatter.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -16,14 +22,33 @@ part 'bus_schedule_repository_impl.g.dart';
 
 @riverpod
 BusScheduleRepository busScheduleRepository(Ref ref) =>
-    BusScheduleRepositoryImpl(ref.watch(busDataSourceProvider));
+    BusScheduleRepositoryImpl(
+      ref.watch(realtimeDatabaseDataSourceProvider),
+      ref.watch(preferenceDataSourceProvider),
+      ref.watch(locationDataSourceProvider),
+      ref.watch(holidayDataSourceProvider),
+      ref.watch(clockProvider),
+      ref.watch(loggerProvider),
+    );
 
 /// Realtime Database の時刻表を全件取得し、端末内で絞り込む [BusScheduleRepository]。
 ///
 /// 便 ID には時刻表内の位置を表す [BusTripId] を用いる。
 final class BusScheduleRepositoryImpl implements BusScheduleRepository {
-  const new(this._source);
-  final BusDataSource _source;
+  const new(
+    this._database,
+    this._preferences,
+    this._location,
+    this._holidays,
+    this._now,
+    this._logger,
+  );
+  final RealtimeDatabaseDataSource _database;
+  final PreferenceDataSource _preferences;
+  final LocationDataSource _location;
+  final HolidayDataSource _holidays;
+  final DateTime Function() _now;
+  final Logger _logger;
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
       return await action();
@@ -83,8 +108,8 @@ final class BusScheduleRepositoryImpl implements BusScheduleRepository {
       });
 
   Future<BusSchedule> _fetchSchedule() async {
-    final rawStops = await _source.fetch('bus/stops');
-    final rawTrips = await _source.fetch('bus/trips');
+    final rawStops = await _database.fetch('bus/stops');
+    final rawTrips = await _database.fetch('bus/trips');
     if (rawStops is! List || rawTrips is! Map) {
       throw const DomainError(
         type: DomainErrorType.invalidResponse,
@@ -107,30 +132,46 @@ final class BusScheduleRepositoryImpl implements BusScheduleRepository {
   }
 
   @override
-  Future<String?> fetchSelectedStopId() => _guard(_source.readSelectedStopId);
+  Future<String?> fetchSelectedStopId() => _guard(
+    () async =>
+        // 以前は int で保存していたため、旧形式の値も文字列として読み込む。
+        switch (await _preferences.get(UserPreferenceKeys.myBusStop)) {
+          final String id => id,
+          final int id => id.toString(),
+          _ => null,
+        },
+  );
   @override
-  Future<void> saveSelectedStop(BusScheduleStop stop) =>
-      _guard(() => _source.saveSelectedStopId(stop.id));
+  Future<void> saveSelectedStop(BusScheduleStop stop) => _guard(
+    () => _preferences.setString(UserPreferenceKeys.myBusStop, stop.id),
+  );
   @override
   Future<bool> fetchInitialDirection() => _guard(() async {
-    return switch (await _source.isNearUniversity()) {
+    return switch (await _location.isNearUniversity()) {
       final bool isNear => !isNear,
-      null => await _source.readLastDirectionIsTo() ?? true,
+      null =>
+        await _preferences.getBool(UserPreferenceKeys.busLastDirectionIsTo) ??
+            true,
     };
   });
   @override
-  Future<void> saveDirection({required bool isTo}) =>
-      _guard(() => _source.saveLastDirectionIsTo(isTo: isTo));
+  Future<void> saveDirection({required bool isTo}) => _guard(
+    () => _preferences.setBool(
+      UserPreferenceKeys.busLastDirectionIsTo,
+      value: isTo,
+    ),
+  );
   @override
-  Future<bool> fetchInitialWeekday() => _guard(() => _isWeekday(_source.now()));
+  Future<bool> fetchInitialWeekday() => _guard(() => _isWeekday(_now()));
 
   /// [date] が平日ダイヤかを返す。祝日を取得できない場合は土日だけで判定する。
   Future<bool> _isWeekday(DateTime date) async {
     try {
-      final holidays = await _source.fetchHolidayDates();
+      final holidays = await _holidays.getHolidayDates();
       return date.weekday <= DateTime.friday &&
           !holidays.contains(DateFormatter.date(date));
-    } on DomainError {
+    } on DomainError catch (error, stackTrace) {
+      await _logger.logError(error, stackTrace);
       return date.weekday <= DateTime.friday;
     }
   }

@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:dotto/data/app_api_transport.dart';
-import 'package:dotto/data/bus_data_source.dart';
+import 'package:dotto/data/clock.dart';
+import 'package:dotto/data/holiday_data_source.dart';
+import 'package:dotto/data/location_data_source.dart';
+import 'package:dotto/data/realtime_database_data_source.dart';
 import 'package:dotto/data/remote_config_data_source.dart';
 import 'package:dotto/domain/entity/bus_service_day.dart';
 import 'package:dotto/domain/entity/bus_trip_id.dart';
@@ -21,21 +24,25 @@ import 'package:dotto_app_api/app/v1/bus_trip.connect.spec.dart';
 import 'package:dotto_app_api/app/v1/bus_trip.pb.dart' as api;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_app_api_transport.dart';
-import '../../helpers/fake_bus_data_source.dart';
+import '../../helpers/fake_bus_schedule.dart';
+import '../../helpers/fake_holiday_data_source.dart';
+import '../../helpers/fake_location_data_source.dart';
+import '../../helpers/fake_realtime_database_data_source.dart';
 import '../../helpers/fake_remote_config_data_source.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  ProviderContainer createContainer(FakeBusDataSource source) {
+  ProviderContainer createContainer(_BusFakes source) {
     final container = ProviderContainer(
       retry: (_, _) => null,
       overrides: [
-        busDataSourceProvider.overrideWithValue(source),
+        ...source.overrides,
         remoteConfigDataSourceProvider.overrideWithValue(
           FakeRemoteConfigDataSource(),
         ),
@@ -49,7 +56,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          busDataSourceProvider.overrideWithValue(FakeBusDataSource()),
+          ..._BusFakes().overrides,
           remoteConfigDataSourceProvider.overrideWithValue(
             FakeRemoteConfigDataSource(),
           ),
@@ -66,11 +73,12 @@ void main() {
 
   testWidgets('方向変更後に位置情報が届いてもユーザーの選択を維持する', (tester) async {
     final location = Completer<bool?>();
-    final source = FakeBusDataSource()..nearUniversityResult = location.future;
+    final source = _BusFakes()
+      ..locationSource.nearUniversityResult = location.future;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          busDataSourceProvider.overrideWithValue(source),
+          ...source.overrides,
           remoteConfigDataSourceProvider.overrideWithValue(
             FakeRemoteConfigDataSource(),
           ),
@@ -92,11 +100,12 @@ void main() {
 
   testWidgets('休日タブ選択後に祝日情報が届いても選択を維持する', (tester) async {
     final holidays = Completer<Set<String>>();
-    final source = FakeBusDataSource()..holidayDatesResult = holidays.future;
+    final source = _BusFakes()
+      ..holidaySource.holidayDatesResult = holidays.future;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          busDataSourceProvider.overrideWithValue(source),
+          ...source.overrides,
           remoteConfigDataSourceProvider.overrideWithValue(
             FakeRemoteConfigDataSource(),
           ),
@@ -118,11 +127,12 @@ void main() {
 
   testWidgets('スワイプで休日へ移動した後も遅れて届く初期値を適用しない', (tester) async {
     final holidays = Completer<Set<String>>();
-    final source = FakeBusDataSource()..holidayDatesResult = holidays.future;
+    final source = _BusFakes()
+      ..holidaySource.holidayDatesResult = holidays.future;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          busDataSourceProvider.overrideWithValue(source),
+          ...source.overrides,
           remoteConfigDataSourceProvider.overrideWithValue(
             FakeRemoteConfigDataSource(),
           ),
@@ -145,7 +155,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          busDataSourceProvider.overrideWithValue(FakeBusDataSource()),
+          ..._BusFakes().overrides,
           remoteConfigDataSourceProvider.overrideWithValue(
             FakeRemoteConfigDataSource(),
           ),
@@ -158,7 +168,7 @@ void main() {
   });
 
   test('便IDから乗降時刻と乗り場を取得できる', () async {
-    final container = createContainer(FakeBusDataSource());
+    final container = createContainer(_BusFakes());
     final stops = await container.read(
       busTripStopsStateProvider(
         const BusTripId(isTo: true, isWeekday: true, index: 0).value,
@@ -170,7 +180,7 @@ void main() {
   });
 
   test('選択バス停を経由しない便は亀田支所前で乗降する', () async {
-    final container = createContainer(FakeBusDataSource());
+    final container = createContainer(_BusFakes());
     final trips = await container.read(
       busTripsStateProvider(
         stopId: '1',
@@ -185,7 +195,7 @@ void main() {
   });
 
   test('選択バス停を保存して次回の画面表示で復元できる', () async {
-    final source = FakeBusDataSource();
+    final source = _BusFakes();
     final container = createContainer(source);
     final subscription = container.listen(
       selectedBusStopStateProvider,
@@ -204,9 +214,9 @@ void main() {
   });
 
   test('祝日は休日ダイヤで大学付近では大学発を初期表示する', () async {
-    final source = FakeBusDataSource()
-      ..holidays = {'2026-10-08'}
-      ..isNear = true;
+    final source = _BusFakes()
+      ..holidaySource.holidays = {'2026-10-08'}
+      ..locationSource.isNear = true;
     final container = createContainer(source);
     expect(
       await container.read(busInitialWeekdayStateProvider.future),
@@ -219,13 +229,13 @@ void main() {
   });
 
   testWidgets('位置情報を取得できない場合は最後に選択した方向を初期表示する', (tester) async {
-    final source = FakeBusDataSource()..isLocationUnavailable = true;
+    final source = _BusFakes()..locationSource.isNear = null;
     Future<void> openBusScreen() async {
       await tester.pumpWidget(
         ProviderScope(
           key: UniqueKey(),
           overrides: [
-            busDataSourceProvider.overrideWithValue(source),
+            ...source.overrides,
             remoteConfigDataSourceProvider.overrideWithValue(
               FakeRemoteConfigDataSource(),
             ),
@@ -247,7 +257,7 @@ void main() {
   });
 
   test('未登録バス停を参照する時刻表はドメインエラーになる', () async {
-    final source = FakeBusDataSource()..hasInvalidTrip = true;
+    final source = _BusFakes(hasInvalidTrip: true);
     final container = createContainer(source);
     await expectLater(
       container.read(busStopsStateProvider.future),
@@ -256,7 +266,7 @@ void main() {
   });
 
   test('不正な便IDと範囲外の便IDは対象便を返さない', () async {
-    final container = createContainer(FakeBusDataSource());
+    final container = createContainer(_BusFakes());
     expect(BusTripId.tryParse('to_fun-weekday--1'), isNull);
     expect(BusTripId.tryParse('unknown-weekday-0'), isNull);
     expect(
@@ -292,7 +302,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          busDataSourceProvider.overrideWithValue(FakeBusDataSource()),
+          ..._BusFakes().overrides,
           remoteConfigDataSourceProvider.overrideWithValue(remoteConfig),
           appApiTransportProvider.overrideWithValue(transport),
         ],
@@ -312,4 +322,26 @@ void main() {
         .map((r) => DateTime(r.date.year, r.date.month, r.date.day));
     expect(dates, [today, today.add(const Duration(days: 1))]);
   });
+}
+
+/// バス機能が依存する外部境界のフェイクをまとめたもの。
+final class _BusFakes {
+  new({bool hasInvalidTrip = false})
+    : database = FakeRealtimeDatabaseDataSource(
+        fakeBusSchedule(hasInvalidTrip: hasInvalidTrip),
+      );
+
+  final FakeRealtimeDatabaseDataSource database;
+  final locationSource = FakeLocationDataSource();
+  final holidaySource = FakeHolidayDataSource();
+
+  // 2026-10-08 (木) を現在日時とする。
+  static final _now = DateTime(2026, 10, 8);
+
+  List<Override> get overrides => [
+    realtimeDatabaseDataSourceProvider.overrideWithValue(database),
+    locationDataSourceProvider.overrideWithValue(locationSource),
+    holidayDataSourceProvider.overrideWithValue(holidaySource),
+    clockProvider.overrideWithValue(() => _now),
+  ];
 }

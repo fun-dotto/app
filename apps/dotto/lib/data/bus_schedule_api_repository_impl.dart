@@ -1,8 +1,9 @@
 import 'package:dotto/data/app_api_mapper.dart';
 import 'package:dotto/data/app_api_transport.dart';
-import 'package:dotto/data/bus_data_source.dart';
 import 'package:dotto/data/bus_schedule_repository_impl.dart';
+import 'package:dotto/data/clock.dart';
 import 'package:dotto/data/domain_error_mapper.dart';
+import 'package:dotto/data/holiday_data_source.dart';
 import 'package:dotto/domain/entity/bus_schedule_stop.dart';
 import 'package:dotto/domain/entity/bus_schedule_trip_stop.dart';
 import 'package:dotto/domain/entity/bus_service_day.dart';
@@ -31,7 +32,8 @@ BusScheduleRepository busScheduleApiRepository(Ref ref) =>
       BusStopServiceClient(ref.watch(appApiTransportProvider)),
       BusTripServiceClient(ref.watch(appApiTransportProvider)),
       BusTimetableStopServiceClient(ref.watch(appApiTransportProvider)),
-      ref.watch(busDataSourceProvider),
+      ref.watch(holidayDataSourceProvider),
+      ref.watch(clockProvider),
       ref.watch(busScheduleRepositoryProvider),
       ref.watch(loggerProvider),
     );
@@ -41,7 +43,8 @@ final class BusScheduleApiRepositoryImpl implements BusScheduleRepository {
     this._stopClient,
     this._tripClient,
     this._timetableStopClient,
-    this._source,
+    this._holidays,
+    this._now,
     this._fallback,
     this._logger,
   );
@@ -49,7 +52,8 @@ final class BusScheduleApiRepositoryImpl implements BusScheduleRepository {
   final BusStopServiceClient _stopClient;
   final BusTripServiceClient _tripClient;
   final BusTimetableStopServiceClient _timetableStopClient;
-  final BusDataSource _source;
+  final HolidayDataSource _holidays;
+  final DateTime Function() _now;
   final BusScheduleRepository _fallback;
   final Logger _logger;
 
@@ -149,12 +153,13 @@ final class BusScheduleApiRepositoryImpl implements BusScheduleRepository {
 
   /// 今日以降で最も近い、平日または休日の日付を返す。
   Future<DateTime> _serviceDate({required bool isWeekday}) async {
-    final today = _source.now();
+    final today = _now();
     final base = DateTime(today.year, today.month, today.day);
     Set<String> holidays;
     try {
-      holidays = await _source.fetchHolidayDates();
-    } on DomainError {
+      holidays = await _holidays.getHolidayDates();
+    } on DomainError catch (e, st) {
+      await _logger.logError(e, st, reason: 'BusScheduleApiRepositoryImpl');
       // 祝日を取得できなくても、土日の判定だけで時刻表は表示できる。
       holidays = const {};
     }

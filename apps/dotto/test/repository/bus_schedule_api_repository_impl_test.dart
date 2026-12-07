@@ -1,5 +1,6 @@
 import 'package:dotto/data/bus_schedule_api_repository_impl.dart';
 import 'package:dotto/data/bus_schedule_repository_impl.dart';
+import 'package:dotto/data/preference_data_source.dart';
 import 'package:dotto/domain/entity/bus_service_day.dart';
 import 'package:dotto_app_api/app/v1/bus_route.pb.dart' as api;
 import 'package:dotto_app_api/app/v1/bus_stop.connect.client.dart';
@@ -13,12 +14,17 @@ import 'package:dotto_app_api/app/v1/bus_trip.connect.spec.dart';
 import 'package:dotto_app_api/app/v1/bus_trip.pb.dart' as api;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protobuf/well_known_types/google/protobuf/timestamp.pb.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/fake_app_api_transport.dart';
-import '../helpers/fake_bus_data_source.dart';
+import '../helpers/fake_bus_schedule.dart';
+import '../helpers/fake_holiday_data_source.dart';
+import '../helpers/fake_location_data_source.dart';
 import '../helpers/fake_logger.dart';
+import '../helpers/fake_realtime_database_data_source.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   // 2026-10-08 (木) を基準日とする。
   final weekday = DateTime(2026, 10, 8);
   final holiday = DateTime(2026, 10, 10);
@@ -77,13 +83,22 @@ void main() {
     });
 
   BusScheduleApiRepositoryImpl repository(FakeAppApiTransport t) {
-    final source = FakeBusDataSource()..currentTime = weekday;
+    final holidays = FakeHolidayDataSource();
+    DateTime now() => weekday;
     return BusScheduleApiRepositoryImpl(
       BusStopServiceClient(t),
       BusTripServiceClient(t),
       BusTimetableStopServiceClient(t),
-      source,
-      BusScheduleRepositoryImpl(source),
+      holidays,
+      now,
+      BusScheduleRepositoryImpl(
+        FakeRealtimeDatabaseDataSource(fakeBusSchedule()),
+        PreferenceDataSource(SharedPreferences.getInstance()),
+        FakeLocationDataSource(),
+        holidays,
+        now,
+        FakeLogger(),
+      ),
       FakeLogger(),
     );
   }
