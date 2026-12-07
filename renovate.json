@@ -19,6 +19,11 @@
       "matchDepNames": ["flutter", "dart"]
     },
     {
+      "matchManagers": ["pub"],
+      "matchDepNames": ["dart"],
+      "minimumReleaseAge": null
+    },
+    {
       "groupName": "firebase",
       "matchManagers": ["pub"],
       "matchPackageNames": [
