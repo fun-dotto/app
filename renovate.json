@@ -9,10 +9,14 @@
   },
   "packageRules": [
     {
-      "description": "Wait for workspace dependency resolution before opening Dart dependency PRs",
       "matchManagers": ["pub"],
       "prCreation": "status-success",
       "internalChecksAsSuccess": false
+    },
+    {
+      "groupName": "flutter sdk",
+      "matchManagers": ["mise", "pub"],
+      "matchDepNames": ["flutter", "dart"]
     },
     {
       "groupName": "firebase",
