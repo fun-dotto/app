@@ -7,7 +7,7 @@ compile = false
 
 [tools]
 bun = "1.4.5"
-flutter = "3.50.0"
+flutter = "3.50.2"
 gcloud = "593.0.0"
 "npm:firebase-tools" = "15.38.1"
 "npm:rulesync" = "43.20.1"
