@@ -719,10 +719,10 @@ packages:
     dependency: transitive
     description:
       name: flutter_rating_bar
-      sha256: d2af03469eac832c591a1eba47c91ecc871fe5708e69967073c043b2d775ed93
+      sha256: "93bf337db8458abffd1128012a3680988c0da0df6d60e38c2781a5758272e0fa"
       url: "https://pub.dev"
     source: hosted
-    version: "4.0.1"
+    version: "5.0.0"
   flutter_riverpod:
     dependency: transitive
     description:
