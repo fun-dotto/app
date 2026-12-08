@@ -18,9 +18,8 @@ final class FirebaseRoomDataSource implements RoomDataSource {
   final RealtimeDatabaseDataSource _database;
 
   @override
-  Future<Object?> fetchRooms() async => (await _database.getData('map')).value;
+  Future<Object?> fetchRooms() => _database.fetch('map');
 
   @override
-  Future<Object?> fetchSchedules() async =>
-      (await _database.getData('map_room_schedule')).value;
+  Future<Object?> fetchSchedules() => _database.fetch('map_room_schedule');
 }

@@ -14,7 +14,7 @@ abstract class BusScheduleTrip with _$BusScheduleTrip {
 
   /// 選択バス停を経由しない便は亀田支所前で乗降する。
   ({BusScheduleTripStop from, BusScheduleTripStop to, bool isFallback})? leg({
-    required int selectedStopId,
+    required String selectedStopId,
     required bool isTo,
   }) {
     final university = stops

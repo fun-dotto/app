@@ -8,7 +8,8 @@ enum UserPreferenceKeys {
     type: int,
   ),
   isAppTutorialComplete(key: 'isAppTutorialCompleted', type: bool),
-  myBusStop(key: 'myBusStop', type: int),
+  myBusStop(key: 'myBusStop', type: String),
+  busLastDirectionIsTo(key: 'busLastDirectionIsTo', type: bool),
   timetablePeriodStyle(key: 'timetablePeriodStyle', type: String),
   notificationPromptLastShownAt(
     key: 'notificationPromptLastShownAt',

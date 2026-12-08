@@ -182,6 +182,18 @@ abstract class AppLocalizations {
   /// **'平日'**
   String get busWeekday;
 
+  /// No description provided for @busPreviousDay.
+  ///
+  /// In ja, this message translates to:
+  /// **'前の日'**
+  String get busPreviousDay;
+
+  /// No description provided for @busNextDay.
+  ///
+  /// In ja, this message translates to:
+  /// **'次の日'**
+  String get busNextDay;
+
   /// No description provided for @busHoliday.
   ///
   /// In ja, this message translates to:
