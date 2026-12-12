@@ -4,7 +4,7 @@ resolution: workspace
 version: 2.3.1+139
 
 environment:
-  sdk: 3.14.0
+  sdk: 3.14.3
 
 dependencies:
   app_settings: 9.1.0
