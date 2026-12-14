@@ -34,9 +34,6 @@ jobs:
 
   update-lock:
     name: Update pubspec.lock
-    permissions:
-      actions: write
-      contents: write
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.user.login == 'renovate[bot]' &&
@@ -44,27 +41,31 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # GITHUB_TOKEN で push したコミットは後続のワークフロー (CI・Package.resolved の更新) を起動しないため、専用 App のトークンを使う
+      - name: Generate Dotto App Dependencies Resolver token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.DOTTO_APP_DEPENDENCIES_RESOLVER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOTTO_APP_DEPENDENCIES_RESOLVER_APP_PRIVATE_KEY }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          token: ${{ steps.app-token.outputs.token }}
       - uses: ./.github/actions/setup-flutter
-      - name: Commit pubspec.lock and trigger CI
+      - name: Commit pubspec.lock
         env:
-          GH_TOKEN: ${{ github.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
-          PR_IS_DRAFT: ${{ github.event.pull_request.draft }}
         run: |
           if git diff --quiet -- pubspec.lock; then
             echo "pubspec.lock に差分はありません。"
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          user_id=$(gh api "users/${APP_SLUG}[bot]" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
           git add pubspec.lock
           git commit -m "pubspec.lockを更新"
           git push origin "HEAD:refs/heads/$PR_BRANCH"
-
-          # GITHUB_TOKEN で push したコミットの CI を承認なしで起動する。
-          if [ "$PR_IS_DRAFT" = "false" ]; then
-            gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$PR_BRANCH"
-          fi

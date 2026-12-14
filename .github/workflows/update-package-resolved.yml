@@ -1,0 +1,71 @@
+name: Update Package.resolved
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+    paths:
+      - pubspec.lock
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IOS_DIR: apps/dotto/ios
+  WORKSPACE_RESOLVED: apps/dotto/ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved
+  PROJECT_RESOLVED: apps/dotto/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+
+jobs:
+  update-package-resolved:
+    name: Update Package.resolved
+    # Renovate は Xcode の Package.resolved を更新しないため、プラグイン更新に追従させる
+    if: >-
+      github.event.pull_request.user.login == 'renovate[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      # GITHUB_TOKEN で push したコミットは後続のワークフロー (CI) を起動しないため、専用 App のトークンを使う
+      - name: Generate Dotto App Dependencies Resolver token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.DOTTO_APP_DEPENDENCIES_RESOLVER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOTTO_APP_DEPENDENCIES_RESOLVER_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          token: ${{ steps.app-token.outputs.token }}
+      - uses: ./.github/actions/setup-flutter
+      - name: Generate Flutter plugin Swift package
+        working-directory: apps/dotto
+        # SPM 依存はプラグインから生成される FlutterGeneratedPluginSwiftPackage 経由で入るため、先に生成する
+        run: flutter build ios --config-only --no-codesign
+      - name: Resolve Swift package dependencies
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -workspace "$IOS_DIR/Runner.xcworkspace" \
+            -scheme Runner
+          # xcodeproj 単体で開いた場合も同じ依存に揃える
+          cp "$WORKSPACE_RESOLVED" "$PROJECT_RESOLVED"
+      - name: Commit Package.resolved
+        env:
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if git diff --quiet -- "$WORKSPACE_RESOLVED" "$PROJECT_RESOLVED"; then
+            echo "Package.resolved に差分はありません。"
+            exit 0
+          fi
+          user_id=$(gh api "users/${APP_SLUG}[bot]" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          git add "$WORKSPACE_RESOLVED" "$PROJECT_RESOLVED"
+          git commit -m "Package.resolvedを更新"
+          git push origin "HEAD:refs/heads/$PR_BRANCH"

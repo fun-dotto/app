@@ -42,5 +42,36 @@ class BusTripAlert extends $pb.ProtobufEnum {
   const BusTripAlert._(super.value, super.name);
 }
 
+/// 往路・復路。
+class BusTripDirection extends $pb.ProtobufEnum {
+  /// 未指定。
+  static const BusTripDirection BUS_TRIP_DIRECTION_UNSPECIFIED =
+      BusTripDirection._(
+          0, _omitEnumNames ? '' : 'BUS_TRIP_DIRECTION_UNSPECIFIED');
+
+  /// 往路（起点のバス停から大学へ）。
+  static const BusTripDirection BUS_TRIP_DIRECTION_TO_UNIVERSITY =
+      BusTripDirection._(
+          1, _omitEnumNames ? '' : 'BUS_TRIP_DIRECTION_TO_UNIVERSITY');
+
+  /// 復路（大学から起点のバス停へ）。
+  static const BusTripDirection BUS_TRIP_DIRECTION_FROM_UNIVERSITY =
+      BusTripDirection._(
+          2, _omitEnumNames ? '' : 'BUS_TRIP_DIRECTION_FROM_UNIVERSITY');
+
+  static const $core.List<BusTripDirection> values = <BusTripDirection>[
+    BUS_TRIP_DIRECTION_UNSPECIFIED,
+    BUS_TRIP_DIRECTION_TO_UNIVERSITY,
+    BUS_TRIP_DIRECTION_FROM_UNIVERSITY,
+  ];
+
+  static final $core.List<BusTripDirection?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 2);
+  static BusTripDirection? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const BusTripDirection._(super.value, super.name);
+}
+
 const $core.bool _omitEnumNames =
     $core.bool.fromEnvironment('protobuf.omit_enum_names');

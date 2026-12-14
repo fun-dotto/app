@@ -39,6 +39,22 @@ final $typed_data.Uint8List busTripAlertDescriptor = $convert.base64Decode(
     'CgxCdXNUcmlwQWxlcnQSHgoaQlVTX1RSSVBfQUxFUlRfVU5TUEVDSUZJRUQQABIXChNCVVNfVF'
     'JJUF9BTEVSVF9OT05FEAESHwobQlVTX1RSSVBfQUxFUlRfQ0FOQ0VMTEFUSU9OEAI=');
 
+@$core.Deprecated('Use busTripDirectionDescriptor instead')
+const BusTripDirection$json = {
+  '1': 'BusTripDirection',
+  '2': [
+    {'1': 'BUS_TRIP_DIRECTION_UNSPECIFIED', '2': 0},
+    {'1': 'BUS_TRIP_DIRECTION_TO_UNIVERSITY', '2': 1},
+    {'1': 'BUS_TRIP_DIRECTION_FROM_UNIVERSITY', '2': 2},
+  ],
+};
+
+/// Descriptor for `BusTripDirection`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List busTripDirectionDescriptor = $convert.base64Decode(
+    'ChBCdXNUcmlwRGlyZWN0aW9uEiIKHkJVU19UUklQX0RJUkVDVElPTl9VTlNQRUNJRklFRBAAEi'
+    'QKIEJVU19UUklQX0RJUkVDVElPTl9UT19VTklWRVJTSVRZEAESJgoiQlVTX1RSSVBfRElSRUNU'
+    'SU9OX0ZST01fVU5JVkVSU0lUWRAC');
+
 @$core.Deprecated('Use busTripDescriptor instead')
 const BusTrip$json = {
   '1': 'BusTrip',
@@ -124,13 +140,24 @@ const ListBusTripsRequest$json = {
       '8': {},
       '10': 'date'
     },
+    {'1': 'stop_id', '3': 2, '4': 1, '5': 9, '8': {}, '10': 'stopId'},
+    {
+      '1': 'direction',
+      '3': 3,
+      '4': 1,
+      '5': 14,
+      '6': '.app.v1.BusTripDirection',
+      '8': {},
+      '10': 'direction'
+    },
   ],
 };
 
 /// Descriptor for `ListBusTripsRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List listBusTripsRequestDescriptor = $convert.base64Decode(
     'ChNMaXN0QnVzVHJpcHNSZXF1ZXN0EioKBGRhdGUYASABKAsyES5nb29nbGUudHlwZS5EYXRlQg'
-    'PgQQJSBGRhdGU=');
+    'PgQQJSBGRhdGUSHAoHc3RvcF9pZBgCIAEoCUID4EECUgZzdG9wSWQSOwoJZGlyZWN0aW9uGAMg'
+    'ASgOMhguYXBwLnYxLkJ1c1RyaXBEaXJlY3Rpb25CA+BBAlIJZGlyZWN0aW9u');
 
 @$core.Deprecated('Use listBusTripsResponseDescriptor instead')
 const ListBusTripsResponse$json = {

@@ -175,9 +175,13 @@ class BusTrip extends $pb.GeneratedMessage {
 class ListBusTripsRequest extends $pb.GeneratedMessage {
   factory ListBusTripsRequest({
     $4.Date? date,
+    $core.String? stopId,
+    BusTripDirection? direction,
   }) {
     final result = ListBusTripsRequest._();
     if (date != null) result.date = date;
+    if (stopId != null) result.stopId = stopId;
+    if (direction != null) result.direction = direction;
     return result;
   }
 
@@ -196,6 +200,9 @@ class ListBusTripsRequest extends $pb.GeneratedMessage {
       createEmptyInstance: ListBusTripsRequest.$_createMessage)
     ..aOM<$4.Date>(1, _omitFieldNames ? '' : 'date',
         subBuilder: $4.Date.$_createMessage)
+    ..aOS(2, _omitFieldNames ? '' : 'stopId')
+    ..aE<BusTripDirection>(3, _omitFieldNames ? '' : 'direction',
+        enumValues: BusTripDirection.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -232,6 +239,26 @@ class ListBusTripsRequest extends $pb.GeneratedMessage {
   void clearDate() => $_clearField(1);
   @$pb.TagNumber(1)
   $4.Date ensureDate() => $_ensure(0);
+
+  /// 起点となるバス停の ID。反対側の終点は常に大学になる。
+  @$pb.TagNumber(2)
+  $core.String get stopId => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set stopId($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasStopId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearStopId() => $_clearField(2);
+
+  /// 往路・復路。
+  @$pb.TagNumber(3)
+  BusTripDirection get direction => $_getN(2);
+  @$pb.TagNumber(3)
+  set direction(BusTripDirection value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasDirection() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearDirection() => $_clearField(3);
 }
 
 /// ListBusTrips の Response。
