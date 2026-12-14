@@ -468,6 +468,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get courseRegistration => '科目登録';
 
   @override
+  String get courseRequirementRequired => '必修';
+
+  @override
+  String get courseRequirementOptional => '選択';
+
+  @override
   String get courseNoSubjects => '対象の科目はありません';
 
   @override

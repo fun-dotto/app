@@ -7,6 +7,8 @@ import 'package:dotto/l10n/app_localizations.dart';
 import 'package:dotto/l10n/app_localizations_ja.dart';
 import 'package:dotto/presentation/common/use_tab_controller.dart';
 import 'package:dotto/presentation/course/course_registration_state.dart';
+import 'package:dotto/presentation/course/requirement_cell_style.dart';
+import 'package:dotto/presentation/course/requirement_legend.dart';
 import 'package:dotto/presentation/course/select_course_screen.dart';
 import 'package:dotto_design_system/component/content.dart';
 import 'package:dotto_design_system/component/dotto_app_bar.dart';
@@ -142,7 +144,7 @@ final class _PersonalWeeklyTimetableCellSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.all(2),
+      margin: const EdgeInsets.all(timetableCellMargin),
       height: 100,
       decoration: const BoxDecoration(
         color: PrimitiveColor.gray200,
@@ -176,66 +178,77 @@ final class _PersonalWeeklyTimetable extends HookConsumerWidget {
         padding: EdgeInsets.zero.withBottomBarInset(context),
         child: DottoContentPadding(
           vertical: 8,
-          child: Table(
-            columnWidths: {
-              for (final e in Period.values) e.number: const FlexColumnWidth(),
-            },
-            children: <TableRow>[
-              TableRow(
-                children: DayOfWeek.weekdays
-                    .map(
-                      (e) => TableCell(
-                        child: Center(
-                          child: Text(
-                            e.label,
-                            style: Theme.of(context).textTheme.labelMedium,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              Table(
+                columnWidths: {
+                  for (final e in Period.values)
+                    e.number: const FlexColumnWidth(),
+                },
+                children: <TableRow>[
+                  TableRow(
+                    children: DayOfWeek.weekdays
+                        .map(
+                          (e) => TableCell(
+                            child: Center(
+                              child: Text(
+                                e.label,
+                                style: Theme.of(context).textTheme.labelMedium,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-              ...Period.values.map(
-                (period) => TableRow(
-                  children: DayOfWeek.weekdays.map((dayOfWeek) {
-                    final filteredTimetableItems = timetableItems
-                        .where(
-                          (item) =>
-                              item.slot?.dayOfWeek == dayOfWeek &&
-                              item.slot?.period == period,
                         )
-                        .toList();
-                    final filteredRegisteredTimetableItems =
-                        filteredTimetableItems
-                            .where((item) => item.isAddedToTimetable ?? false)
+                        .toList(),
+                  ),
+                  ...Period.values.map(
+                    (period) => TableRow(
+                      children: DayOfWeek.weekdays.map((dayOfWeek) {
+                        final filteredTimetableItems = timetableItems
+                            .where(
+                              (item) =>
+                                  item.slot?.dayOfWeek == dayOfWeek &&
+                                  item.slot?.period == period,
+                            )
                             .toList();
-                    return _PersonalWeeklyTimetablecell(
-                      owner,
-                      filteredRegisteredTimetableItems,
-                      onTap: () async {
-                        await showModalBottomSheet<void>(
-                          context: context,
-                          isScrollControlled: true,
-                          useSafeArea: true,
-                          builder: (_) => SelectCourseScreen(
-                            semester,
-                            dayOfWeek,
-                            period,
-                            filteredTimetableItems,
-                            onChanged: () async {
-                              await ref
-                                  .read(
-                                    courseRegistrationStateProvider.notifier,
-                                  )
-                                  .refresh();
-                            },
-                          ),
+                        final filteredRegisteredTimetableItems =
+                            filteredTimetableItems
+                                .where(
+                                  (item) => item.isAddedToTimetable ?? false,
+                                )
+                                .toList();
+                        return _PersonalWeeklyTimetablecell(
+                          owner,
+                          filteredRegisteredTimetableItems,
+                          onTap: () async {
+                            await showModalBottomSheet<void>(
+                              context: context,
+                              isScrollControlled: true,
+                              useSafeArea: true,
+                              builder: (_) => SelectCourseScreen(
+                                semester,
+                                dayOfWeek,
+                                period,
+                                filteredTimetableItems,
+                                onChanged: () async {
+                                  await ref
+                                      .read(
+                                        courseRegistrationStateProvider
+                                            .notifier,
+                                      )
+                                      .refresh();
+                                },
+                              ),
+                            );
+                          },
                         );
-                      },
-                    );
-                  }).toList(),
-                ),
+                      }).toList(),
+                    ),
+                  ),
+                ],
               ),
+              const RequirementLegend(),
             ],
           ),
         ),
@@ -254,32 +267,37 @@ final class _PersonalWeeklyTimetablecell extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.all(2),
+        margin: const EdgeInsets.all(timetableCellMargin),
         height: 100,
         child: registeredTimetableItems.isNotEmpty
             ? Column(
-                children: registeredTimetableItems
-                    .map(
-                      (item) => Expanded(
-                        child: Container(
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            border: Border.all(color: PrimitiveColor.gray400),
-                            color: PrimitiveColor.gray300,
-                            borderRadius: const BorderRadius.all(
-                              Radius.circular(4),
-                            ),
-                          ),
-                          padding: const EdgeInsets.all(2),
-                          child: Text(
-                            item.subject.name,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.labelMedium,
-                          ),
+                children: registeredTimetableItems.map((item) {
+                  final style = RequirementCellStyle.of(
+                    Theme.of(context),
+                    item.requirementType,
+                  );
+                  return Expanded(
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: style.borderColor,
+                          width: style.borderWidth,
+                        ),
+                        color: style.fillColor,
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(4),
                         ),
                       ),
-                    )
-                    .toList(),
+                      padding: const EdgeInsets.all(2),
+                      child: Text(
+                        item.subject.name,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
+                    ),
+                  );
+                }).toList(),
               )
             : Container(
                 decoration: const BoxDecoration(
