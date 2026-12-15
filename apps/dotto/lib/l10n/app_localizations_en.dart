@@ -57,6 +57,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get busWeekday => 'Weekdays';
 
   @override
+  String get busPreviousDay => 'Previous day';
+
+  @override
+  String get busNextDay => 'Next day';
+
+  @override
   String get busHoliday => 'Holidays';
 
   @override

@@ -23,6 +23,8 @@
   "busStopSelectTitle": "バス停選択",
   "busTimetableTitle": "バス時刻表",
   "busWeekday": "平日",
+  "busPreviousDay": "前の日",
+  "busNextDay": "次の日",
   "busHoliday": "休日",
   "busError": "エラーが発生しました",
   "busTripNotFound": "この便の情報が見つかりませんでした。",

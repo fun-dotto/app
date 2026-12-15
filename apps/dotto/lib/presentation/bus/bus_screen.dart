@@ -1,17 +1,19 @@
 import 'dart:async';
 
 import 'package:dotto/domain/entity/bus_landmark.dart';
-import 'package:dotto/domain/entity/bus_schedule.dart';
 import 'package:dotto/domain/entity/bus_schedule_stop.dart';
-import 'package:dotto/domain/entity/bus_trip_id.dart';
+import 'package:dotto/domain/entity/bus_service_day.dart';
+import 'package:dotto/domain/entity/bus_trip_summary.dart';
+import 'package:dotto/domain/entity/flags.dart';
 import 'package:dotto/extension/go_route_data_extension.dart';
 import 'package:dotto/helper/date_formatter.dart';
 import 'package:dotto/l10n/app_localizations.dart';
 import 'package:dotto/l10n/app_localizations_ja.dart';
 import 'package:dotto/presentation/bus/bus_initial_direction_state.dart';
 import 'package:dotto/presentation/bus/bus_initial_weekday_state.dart';
-import 'package:dotto/presentation/bus/bus_schedule_state.dart';
+import 'package:dotto/presentation/bus/bus_trips_state.dart';
 import 'package:dotto/presentation/bus/selected_bus_stop_state.dart';
+import 'package:dotto/presentation/common/feature_flag.dart';
 import 'package:dotto/presentation/common/use_tab_controller.dart';
 import 'package:dotto/router/routes/bus_routes.dart';
 import 'package:dotto_design_system/component/content.dart';
@@ -22,13 +24,19 @@ import 'package:flutter_hooks/flutter_hooks.dart' hide useTabController;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// 日付を選べる範囲 (今日からの日数)。
+const _selectableDays = 365;
+
+/// 日付をスワイプで切り替えるのに必要な横方向の速度。
+const _swipeVelocityThreshold = 300.0;
+
 final class BusScreen extends HookConsumerWidget {
   const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context) ?? AppLocalizationsJa();
-    final state = ref.watch(busScheduleStateProvider);
+    final useApi = ref.watch(featureFlagProvider(Flags.busApi));
     final selectedStopState = ref.watch(selectedBusStopStateProvider);
     final selectedStop = selectedStopState.value;
     final initialDirection = ref
@@ -39,26 +47,25 @@ final class BusScreen extends HookConsumerWidget {
         .watch(busInitialWeekdayStateProvider)
         .asData
         ?.value;
-    final direction = useState(true);
-    final hasChangedDirection = useState(false);
+    // ユーザーが切り替えるまでは初期方向に従う。
+    final selectedDirection = useState<bool?>(null);
     final hasChangedWeekday = useState(false);
     final isApplyingInitialWeekday = useRef(false);
-    final isTo = direction.value;
+    final isTo = selectedDirection.value ?? initialDirection ?? true;
     final myBusStopName = selectedStop?.name ?? '';
     final currentTime = useState(DateTime.now());
+    final today = DateUtils.dateOnly(currentTime.value);
+    final selectedDate = useState(today);
     final weekdayScrolled = useState(false);
     final holidayScrolled = useState(false);
+    final dateScrolled = useState(false);
     final weekdayBusKey = useMemoized(GlobalKey.new);
     final holidayBusKey = useMemoized(GlobalKey.new);
+    final dateBusKey = useMemoized(GlobalKey.new);
     final weekdayScrollController = useScrollController();
     final holidayScrollController = useScrollController();
+    final dateScrollController = useScrollController();
     final tabController = useTabController(initialLength: 2);
-    useEffect(() {
-      if (initialDirection != null && !hasChangedDirection.value) {
-        direction.value = initialDirection;
-      }
-      return null;
-    }, [initialDirection]);
     useEffect(() {
       if (initialWeekday != null && !hasChangedWeekday.value) {
         isApplyingInitialWeekday.value = true;
@@ -84,8 +91,16 @@ final class BusScreen extends HookConsumerWidget {
     useEffect(() {
       weekdayScrolled.value = false;
       holidayScrolled.value = false;
+      dateScrolled.value = false;
       return null;
-    }, [isTo, selectedStop]);
+    }, [isTo, selectedStop, selectedDate.value]);
+    final firstDate = today;
+    final lastDate = today.add(const Duration(days: _selectableDays));
+    void selectDate(DateTime date) {
+      if (date.isBefore(firstDate) || date.isAfter(lastDate)) return;
+      selectedDate.value = date;
+    }
+
     final fromCard = _BusStopCard(
       icon: isTo ? Icons.pin_drop : Icons.school,
       label: isTo ? myBusStopName : l10n.busUniversity,
@@ -124,9 +139,11 @@ final class BusScreen extends HookConsumerWidget {
                 child: Row(
                   children: [
                     IconButton(
-                      onPressed: () {
-                        hasChangedDirection.value = true;
-                        direction.value = !direction.value;
+                      onPressed: () async {
+                        selectedDirection.value = !isTo;
+                        await ref
+                            .read(busInitialDirectionStateProvider.notifier)
+                            .saveDirection(isTo: !isTo);
                       },
                       icon: Icon(
                         Icons.swap_vert_outlined,
@@ -138,93 +155,215 @@ final class BusScreen extends HookConsumerWidget {
                   ],
                 ),
               ),
-              TabBar(
-                dividerColor: SemanticColor.light.borderPrimary,
-                controller: tabController,
-                onTap: (_) => hasChangedWeekday.value = true,
-                tabs: [
-                  Tab(text: l10n.busWeekday),
-                  Tab(text: l10n.busHoliday),
-                ],
-              ),
+              if (useApi)
+                _BusDateBar(
+                  date: selectedDate.value,
+                  firstDate: firstDate,
+                  lastDate: lastDate,
+                  onChanged: selectDate,
+                )
+              else
+                TabBar(
+                  dividerColor: SemanticColor.light.borderPrimary,
+                  controller: tabController,
+                  onTap: (_) => hasChangedWeekday.value = true,
+                  tabs: [
+                    Tab(text: l10n.busWeekday),
+                    Tab(text: l10n.busHoliday),
+                  ],
+                ),
             ],
           ),
         ),
       ),
-      body: switch ((state, selectedStopState)) {
-        (AsyncData(:final value), AsyncData()) when selectedStop != null =>
-          TabBarView(
-            controller: tabController,
-            children: [
-              _BusTripList(
-                schedule: value,
-                stop: selectedStop,
-                isTo: isTo,
-                isWeekday: true,
-                currentTime: currentTime.value,
-                scrollController: weekdayScrollController,
-                scrollKey: weekdayBusKey,
-                hasScrolled: weekdayScrolled,
-              ),
-              _BusTripList(
-                schedule: value,
-                stop: selectedStop,
-                isTo: isTo,
-                isWeekday: false,
-                currentTime: currentTime.value,
-                scrollController: holidayScrollController,
-                scrollKey: holidayBusKey,
-                hasScrolled: holidayScrolled,
-              ),
-            ],
+      body: switch (selectedStopState) {
+        AsyncData(:final value) when useApi => GestureDetector(
+          // ロード中・エラー時は子が中央の小さな Widget だけになるため、
+          // 空白部分でもスワイプを受け付ける。
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragEnd: (details) {
+            final velocity = details.primaryVelocity ?? 0;
+            if (velocity.abs() < _swipeVelocityThreshold) return;
+            // 左へスワイプで翌日、右へスワイプで前日へ移る。
+            final offset = velocity < 0 ? 1 : -1;
+            selectDate(DateUtils.addDaysToDate(selectedDate.value, offset));
+          },
+          child: _BusTripList(
+            stop: value,
+            isTo: isTo,
+            day: BusServiceDay.date(selectedDate.value),
+            currentTime: currentTime.value,
+            shouldScrollToUpcoming: selectedDate.value == today,
+            scrollController: dateScrollController,
+            scrollKey: dateBusKey,
+            hasScrolled: dateScrolled,
           ),
-        (AsyncError(), _) ||
-        (_, AsyncError()) => Center(child: Text(l10n.busError)),
+        ),
+        AsyncData(:final value) => TabBarView(
+          controller: tabController,
+          children: [
+            _BusTripList(
+              stop: value,
+              isTo: isTo,
+              day: const BusServiceDay.schedule(isWeekday: true),
+              currentTime: currentTime.value,
+              scrollController: weekdayScrollController,
+              scrollKey: weekdayBusKey,
+              hasScrolled: weekdayScrolled,
+            ),
+            _BusTripList(
+              stop: value,
+              isTo: isTo,
+              day: const BusServiceDay.schedule(isWeekday: false),
+              currentTime: currentTime.value,
+              scrollController: holidayScrollController,
+              scrollKey: holidayBusKey,
+              hasScrolled: holidayScrolled,
+            ),
+          ],
+        ),
+        AsyncError() => Center(child: Text(l10n.busError)),
         _ => const Center(child: CircularProgressIndicator()),
       },
     );
   }
 }
 
-final class _BusTripList extends HookWidget {
+/// 表示する日付と、前日・翌日への切り替えボタン。
+final class _BusDateBar extends StatelessWidget {
   const new({
-    required this.schedule,
+    required this.date,
+    required this.firstDate,
+    required this.lastDate,
+    required this.onChanged,
+  });
+
+  final DateTime date;
+  final DateTime firstDate;
+  final DateTime lastDate;
+  final ValueChanged<DateTime> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsJa();
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: SemanticColor.light.borderPrimary),
+        ),
+      ),
+      child: SizedBox(
+        height: kToolbarHeight,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            IconButton(
+              tooltip: l10n.busPreviousDay,
+              onPressed: date.isAfter(firstDate)
+                  ? () => onChanged(DateUtils.addDaysToDate(date, -1))
+                  : null,
+              icon: const Icon(Icons.chevron_left),
+            ),
+            TextButton.icon(
+              onPressed: () async {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: date,
+                  firstDate: firstDate,
+                  lastDate: lastDate,
+                );
+                if (picked != null) onChanged(DateUtils.dateOnly(picked));
+              },
+              icon: const Icon(Icons.calendar_today, size: 16),
+              label: Text(
+                DateFormatter.dateWithDayOfWeek(date, locale: locale),
+              ),
+            ),
+            IconButton(
+              tooltip: l10n.busNextDay,
+              onPressed: date.isBefore(lastDate)
+                  ? () => onChanged(DateUtils.addDaysToDate(date, 1))
+                  : null,
+              icon: const Icon(Icons.chevron_right),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+final class _BusTripList extends HookConsumerWidget {
+  const new({
     required this.stop,
     required this.isTo,
-    required this.isWeekday,
+    required this.day,
     required this.currentTime,
     required this.scrollController,
     required this.scrollKey,
     required this.hasScrolled,
+    this.shouldScrollToUpcoming = true,
   });
-  final BusSchedule schedule;
   final BusScheduleStop stop;
   final bool isTo;
-  final bool isWeekday;
+  final BusServiceDay day;
   final DateTime currentTime;
+  final ScrollController scrollController;
+  final GlobalKey scrollKey;
+  final ValueNotifier<bool> hasScrolled;
+
+  /// 今日以外の日付では、現在時刻以降の便へスクロールしない。
+  final bool shouldScrollToUpcoming;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    useAutomaticKeepAlive();
+    final l10n = AppLocalizations.of(context) ?? AppLocalizationsJa();
+    final trips = ref.watch(
+      busTripsStateProvider(stopId: stop.id, isTo: isTo, day: day),
+    );
+    return switch (trips) {
+      AsyncData(:final value) => _BusTripListView(
+        trips: value,
+        stop: stop,
+        isTo: isTo,
+        currentTime: currentTime,
+        shouldScrollToUpcoming: shouldScrollToUpcoming,
+        scrollController: scrollController,
+        scrollKey: scrollKey,
+        hasScrolled: hasScrolled,
+      ),
+      AsyncError() => Center(child: Text(l10n.busError)),
+      _ => const Center(child: CircularProgressIndicator()),
+    };
+  }
+}
+
+final class _BusTripListView extends HookWidget {
+  const new({
+    required this.trips,
+    required this.stop,
+    required this.isTo,
+    required this.currentTime,
+    required this.shouldScrollToUpcoming,
+    required this.scrollController,
+    required this.scrollKey,
+    required this.hasScrolled,
+  });
+  final List<BusTripSummary> trips;
+  final BusScheduleStop stop;
+  final bool isTo;
+  final DateTime currentTime;
+  final bool shouldScrollToUpcoming;
   final ScrollController scrollController;
   final GlobalKey scrollKey;
   final ValueNotifier<bool> hasScrolled;
   @override
   Widget build(BuildContext context) {
-    useAutomaticKeepAlive();
-    final entries = schedule
-        .tripsOf(isTo: isTo, isWeekday: isWeekday)
-        .indexed
-        .map(
-          (entry) => (
-            index: entry.$1,
-            trip: entry.$2,
-            leg: entry.$2.leg(selectedStopId: stop.id, isTo: isTo),
-          ),
-        )
-        .where((entry) => entry.leg != null)
-        .toList();
     final now = Duration(hours: currentTime.hour, minutes: currentTime.minute);
-    final upcoming = entries
-        .where((entry) => (entry.leg?.from.time ?? Duration.zero) > now)
-        .firstOrNull
-        ?.index;
+    final upcoming = shouldScrollToUpcoming
+        ? trips.indexWhere((trip) => trip.departureTime > now)
+        : -1;
     useEffect(() {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!context.mounted || hasScrolled.value) return;
@@ -245,31 +384,22 @@ final class _BusTripList extends HookWidget {
         padding: insets + MediaQuery.paddingOf(context),
         scrollCacheExtent: const ScrollCacheExtent.pixels(10000),
         controller: scrollController,
-        itemCount: entries.length,
+        itemCount: trips.length,
         separatorBuilder: (_, _) => const Divider(height: 1),
         itemBuilder: (context, index) {
-          final entry = entries[index];
-          if (entry.leg case final leg?) {
-            return _BusTripTile(
-              key: entry.index == upcoming ? scrollKey : null,
-              route: entry.trip.route,
-              beginTime: leg.from.time,
-              endTime: leg.to.time,
-              isTo: isTo,
-              isKameda: leg.isFallback,
-              myBusStopName: stop.name,
-              onTap: entry.trip.route == '0'
-                  ? null
-                  : () => BusTripRouteData(
-                      id: BusTripId(
-                        isTo: isTo,
-                        isWeekday: isWeekday,
-                        index: entry.index,
-                      ).value,
-                    ).openAsDetail(context),
-            );
-          }
-          return const SizedBox.shrink();
+          final trip = trips[index];
+          return _BusTripTile(
+            key: index == upcoming ? scrollKey : null,
+            route: trip.route,
+            beginTime: trip.departureTime,
+            endTime: trip.arrivalTime,
+            isTo: isTo,
+            isKameda: trip.isFallback,
+            myBusStopName: stop.name,
+            onTap: trip.isServiceEnded
+                ? null
+                : () => BusTripRouteData(id: trip.id).openAsDetail(context),
+          );
         },
       ),
     );
@@ -353,7 +483,7 @@ final class _BusTripTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context) ?? AppLocalizationsJa();
-    if (route == '0') {
+    if (route == BusTripSummary.serviceEndedRoute) {
       return ListTile(title: Text(l10n.busServiceEnded));
     }
     final boardStop = isTo

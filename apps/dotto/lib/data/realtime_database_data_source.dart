@@ -12,13 +12,22 @@ FirebaseDatabase realtimeDatabaseClient(Ref ref) =>
     );
 @riverpod
 RealtimeDatabaseDataSource realtimeDatabaseDataSource(Ref ref) =>
-    RealtimeDatabaseDataSource(ref.watch(realtimeDatabaseClientProvider));
+    FirebaseRealtimeDatabaseDataSource(
+      ref.watch(realtimeDatabaseClientProvider),
+    );
 
-final class RealtimeDatabaseDataSource {
+/// Realtime Database の読み取り境界。
+abstract interface class RealtimeDatabaseDataSource {
+  /// [path] の値を返す。値が存在しない場合は null を返す。
+  Future<Object?> fetch(String path);
+}
+
+final class FirebaseRealtimeDatabaseDataSource
+    implements RealtimeDatabaseDataSource {
   const new(this._database);
   final FirebaseDatabase _database;
 
-  Future<DataSnapshot> getData(String path) async {
-    return await _database.ref().child(path).get();
-  }
+  @override
+  Future<Object?> fetch(String path) async =>
+      (await _database.ref().child(path).get()).value;
 }

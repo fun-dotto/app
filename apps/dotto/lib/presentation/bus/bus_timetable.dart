@@ -1,4 +1,4 @@
-import 'package:dotto/domain/entity/bus_schedule_trip.dart';
+import 'package:dotto/domain/entity/bus_schedule_trip_stop.dart';
 import 'package:dotto/helper/date_formatter.dart';
 import 'package:dotto/l10n/app_localizations.dart';
 import 'package:dotto/l10n/app_localizations_ja.dart';
@@ -7,18 +7,18 @@ import 'package:dotto_design_system/style/semantic_color.dart';
 import 'package:material_ui/material_ui.dart';
 
 final class BusTimetableScreen extends StatelessWidget {
-  const new(this.busTrip, {super.key});
-  final BusScheduleTrip busTrip;
+  const new(this.stops, {super.key});
+  final List<BusScheduleTripStop> stops;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context) ?? AppLocalizationsJa();
     return Scaffold(
-      appBar: DottoAppBar(title: Text(busTrip.route)),
+      appBar: DottoAppBar(title: Text(l10n.busTimetableTitle)),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: ListView(
-          children: busTrip.stops.map((busTripStop) {
+          children: stops.map((busTripStop) {
             final terminal = busTripStop.terminal;
             return IntrinsicHeight(
               child: Row(

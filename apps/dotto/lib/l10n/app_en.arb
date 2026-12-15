@@ -23,6 +23,8 @@
   "busStopSelectTitle": "Select a bus stop",
   "busTimetableTitle": "Bus timetable",
   "busWeekday": "Weekdays",
+  "busPreviousDay": "Previous day",
+  "busNextDay": "Next day",
   "busHoliday": "Holidays",
   "busError": "An error occurred",
   "busTripNotFound": "This trip could not be found.",
