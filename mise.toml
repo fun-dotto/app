@@ -9,7 +9,7 @@ compile = false
 bun = "1.4.5"
 flutter = "3.50.0"
 gcloud = "593.0.0"
-"npm:firebase-tools" = "15.39.0"
+"npm:firebase-tools" = "16.0.1"
 "npm:rulesync" = "50.0.0"
 
 [tasks.bootstrap]
