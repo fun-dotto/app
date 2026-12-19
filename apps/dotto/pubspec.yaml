@@ -46,7 +46,7 @@ dependencies:
   minio: 3.5.8
   package_info_plus: 10.2.2
   path: 1.9.1
-  path_provider: 2.1.6
+  path_provider: 2.1.7
   protobuf: 6.1.0
   riverpod_annotation: 4.0.7
   share_plus: 13.3.1
