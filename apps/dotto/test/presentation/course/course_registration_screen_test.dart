@@ -1,5 +1,6 @@
 import 'package:dotto/data/app_api_transport.dart';
 import 'package:dotto/presentation/course/course_registration_screen.dart';
+import 'package:dotto_design_system/style/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +13,10 @@ Future<void> _pump(WidgetTester tester, FakeAppApiTransport transport) async {
     ProviderScope(
       retry: (_, _) => null,
       overrides: [appApiTransportProvider.overrideWithValue(transport)],
-      child: const MaterialApp(home: CourseRegistrationScreen()),
+      child: MaterialApp(
+        theme: DottoTheme.v2,
+        home: const CourseRegistrationScreen(),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -51,6 +55,16 @@ void main() {
 
     expect(api.registeredSubjectIds, {'b'});
     expect(find.text('科目b'), findsOneWidget);
+  });
+
+  testWidgets('週間時間割の下に必修と選択の凡例を表示する', (tester) async {
+    final api = FakeCourseApi();
+
+    await _pump(tester, api.transport);
+    await _selectSpringTab(tester);
+
+    expect(find.text('必修'), findsOneWidget);
+    expect(find.text('選択'), findsOneWidget);
   });
 
   testWidgets('取得に失敗したらエラーを表示する', (tester) async {

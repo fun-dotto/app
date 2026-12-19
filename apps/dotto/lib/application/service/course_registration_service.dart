@@ -29,6 +29,9 @@ final class CourseRegistrationService {
       Semester.values,
     );
     final registeredIds = registrations.map((e) => e.subject.id).toSet();
+    final requirementTypes = {
+      for (final e in registrations) e.subject.id: e.requirementType,
+    };
     final entries = await Future.wait(
       TimetableSemester.values.map((semester) async {
         final items = await _timetable.getTimetableItems(semester.semesters);
@@ -38,6 +41,7 @@ final class CourseRegistrationService {
             items.map(
               (item) => item.copyWith(
                 isAddedToTimetable: registeredIds.contains(item.subject.id),
+                requirementType: requirementTypes[item.subject.id],
               ),
             ),
           ),
