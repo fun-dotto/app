@@ -455,9 +455,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get courseOpinionBox => 'Feedback';
 
   @override
-  String get courseWeeklyTimetable => 'Weekly timetable';
-
-  @override
   String get courseSignIn => 'Sign in to use your timetable';
 
   @override
@@ -473,7 +470,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coursePreferenceError => 'Failed to load preferences';
 
   @override
-  String get courseRegistration => 'Course registration';
+  String get courseRegistration => 'Timetable registration';
 
   @override
   String get courseNoSubjects => 'No subjects available';
