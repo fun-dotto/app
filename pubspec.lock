@@ -647,26 +647,26 @@ packages:
     dependency: transitive
     description:
       name: flutter_pdfview
-      sha256: "50d7799c1689473c851e5ecd35b9ca512896cf53a4ee7bf35c4045ff455a2986"
+      sha256: "5ea5a2ee58ee6169a81e6f0aec4c4296ef12c6d6b63ad917c69f59c9b83c02cf"
       url: "https://pub.dev"
     source: hosted
-    version: "2.1.0"
+    version: "2.2.0"
   flutter_pdfview_platform_interface:
     dependency: transitive
     description:
       name: flutter_pdfview_platform_interface
-      sha256: "2b9606d81afdca98864991b903d32dcdec443ac6f9cb4d6b63c3330caaa324f3"
+      sha256: "58f04481895f158a2f85d1dcfe79640d76783671861c549985131372564970c3"
       url: "https://pub.dev"
     source: hosted
-    version: "1.1.1"
+    version: "1.4.0"
   flutter_pdfview_rust:
     dependency: transitive
     description:
       name: flutter_pdfview_rust
-      sha256: "0c5b379f93da7b3c404f21367eefde8f6ac1df583ec2d9669812a22bba409371"
+      sha256: "8abd71867b5be0840e63ca33acf3b8fc3ceac7051d03f32c060d0ad0518192f0"
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.0"
+    version: "0.1.3"
   flutter_rating_bar:
     dependency: transitive
     description:
