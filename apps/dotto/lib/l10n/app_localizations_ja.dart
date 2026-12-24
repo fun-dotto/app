@@ -423,9 +423,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get courseAcademicCalendar => '学年暦';
 
   @override
-  String get courseCalendarDocument => '学年暦';
-
-  @override
   String get courseSpringTimetable => '時間割 前期';
 
   @override

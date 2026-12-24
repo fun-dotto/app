@@ -23,7 +23,7 @@ final class CourseDocumentScreen extends HookConsumerWidget {
       CourseDocument.officialCalendar => (
         resources.officialCalendarUrl,
         (AppLocalizations.of(context) ?? AppLocalizationsJa())
-            .courseCalendarDocument,
+            .courseAcademicCalendar,
       ),
       CourseDocument.springTimetable => (
         resources.springTimetableUrl,
