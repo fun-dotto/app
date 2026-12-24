@@ -213,6 +213,8 @@
   "courseShowTime": "Show times in the timetable",
   "coursePreferenceError": "Failed to load preferences",
   "courseRegistration": "Course registration",
+  "courseRequirementRequired": "Required",
+  "courseRequirementOptional": "Elective",
   "courseNoSubjects": "No subjects available",
   "courseRemove": "Remove",
   "courseAdd": "Add",

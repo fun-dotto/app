@@ -968,6 +968,18 @@ abstract class AppLocalizations {
   /// **'科目登録'**
   String get courseRegistration;
 
+  /// No description provided for @courseRequirementRequired.
+  ///
+  /// In ja, this message translates to:
+  /// **'必修'**
+  String get courseRequirementRequired;
+
+  /// No description provided for @courseRequirementOptional.
+  ///
+  /// In ja, this message translates to:
+  /// **'選択'**
+  String get courseRequirementOptional;
+
   /// No description provided for @courseNoSubjects.
   ///
   /// In ja, this message translates to:

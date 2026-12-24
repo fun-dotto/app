@@ -476,6 +476,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get courseRegistration => 'Course registration';
 
   @override
+  String get courseRequirementRequired => 'Required';
+
+  @override
+  String get courseRequirementOptional => 'Elective';
+
+  @override
   String get courseNoSubjects => 'No subjects available';
 
   @override
