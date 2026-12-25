@@ -420,10 +420,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get courseNotices => '休講・補講';
 
   @override
-  String get courseAcademicCalendar => '学年歴';
-
-  @override
-  String get courseCalendarDocument => '学年暦';
+  String get courseAcademicCalendar => '学年暦';
 
   @override
   String get courseSpringTimetable => '時間割 前期';

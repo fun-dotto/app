@@ -272,11 +272,11 @@ void main() {
     expect(find.text('/course/subjects'), findsOneWidget);
   });
 
-  testWidgets('学年歴を今年度で開く', (tester) async {
+  testWidgets('学年暦を今年度で開く', (tester) async {
     final year = DateTimeUtility.academicYear(DateTime.now());
     await _pump(tester);
 
-    await _tapAndSettle(tester, find.text('学年歴'));
+    await _tapAndSettle(tester, find.text('学年暦'));
 
     expect(find.text('/course/calendars/$year'), findsOneWidget);
   });

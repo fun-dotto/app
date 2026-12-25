@@ -875,14 +875,8 @@ abstract class AppLocalizations {
   /// No description provided for @courseAcademicCalendar.
   ///
   /// In ja, this message translates to:
-  /// **'学年歴'**
-  String get courseAcademicCalendar;
-
-  /// No description provided for @courseCalendarDocument.
-  ///
-  /// In ja, this message translates to:
   /// **'学年暦'**
-  String get courseCalendarDocument;
+  String get courseAcademicCalendar;
 
   /// No description provided for @courseSpringTimetable.
   ///

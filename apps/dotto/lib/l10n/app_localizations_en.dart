@@ -431,9 +431,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get courseAcademicCalendar => 'Academic calendar';
 
   @override
-  String get courseCalendarDocument => 'Academic calendar';
-
-  @override
   String get courseSpringTimetable => 'Spring timetable';
 
   @override
