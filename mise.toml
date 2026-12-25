@@ -10,7 +10,7 @@ bun = "1.5.0"
 flutter = "3.50.0"
 gcloud = "593.0.0"
 "npm:firebase-tools" = "16.0.1"
-"npm:rulesync" = "53.1.0"
+"npm:rulesync" = "54.0.0"
 
 [tasks.bootstrap]
 description = "依存関係の取得と設定ファイルの取得を行う"
