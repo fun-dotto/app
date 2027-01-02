@@ -8,7 +8,7 @@ environment:
 
 dependencies:
   app_settings: 9.1.0
-  carousel_slider: 5.1.2
+  carousel_slider: 5.1.4
   cloud_firestore: 7.2.0
   collection: 1.19.1
   connectrpc: 2.0.1
